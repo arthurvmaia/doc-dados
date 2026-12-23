@@ -1,7 +1,7 @@
 /* Servidor local, só nesta máquina (127.0.0.1), sem dependência. Uso: node servidor.js */
 const http = require('http'), fs = require('fs'), path = require('path'), { cliente, publicar, Aviso } = require('./confluence.js'), { acesso } = require('./acesso.js'), N = require('./nucleo.js');
 const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
-const LIVRES = new Set(['/index.html', '/nucleo.js', '/contexto.js', '/dados/templates.js', '/dados/produtos.js', '/exemplos/exemplos.js', '/marca/compass-uol.png', '/marca/vivo-fundo.png']);
+const LIVRES = new Set(['/index.html', '/nucleo.js', '/fluxograma.js', '/contexto.js', '/dados/templates.js', '/dados/produtos.js', '/exemplos/exemplos.js', '/marca/compass-uol.png', '/marca/vivo-fundo.png']);
 /* Sessão de quem está usando: a conta dela, só na memória deste processo. "Lembrar" passa pelo acesso.js. */
 function criar(opcoes = {}) {
   const base = opcoes.env || process.env, guardado = opcoes.acesso || null;
@@ -52,7 +52,8 @@ function criar(opcoes = {}) {
         if (usada) { const a = d.aprovado || {}, g = N.gerar(d, usada.nome); if (!g.erros.length) {
           if (a.email !== usada.email) return json(409, { erro: 'A conta mudou desde a revisão. Confira o nome, aprove de novo e publique.' });
           if (a.titulo !== g.titulo || a.storage !== g.storage) return json(409, { erro: 'O texto mudou desde a revisão. Recarregue a página, revise e aprove de novo. Se continuar, feche a janela preta e abra o ABRIR.cmd outra vez.' }); } }
-        return json(200, await publicar(d, usada && usada.c));
+        const png = typeof d.imagem === 'string' && d.imagem.length < 4e6 ? Buffer.from(d.imagem, 'base64') : null, ehPng = !!png && png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+        return json(200, await publicar(d, usada && usada.c, ehPng ? png : null));
       } catch (e) {
         if (!e.aviso) throw e;
         if (e.status === 401 && usada && sessao === usada) sessao = null;   // token vencido ou revogado: a tela pede para entrar de novo

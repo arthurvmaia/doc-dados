@@ -115,3 +115,5 @@
 .doc .painel { border: 1px solid #b3d4ff; background: #deebff66; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px; }
 .doc .painel h2 { margin-top: 0; } .doc .painel p:last-child { margin-bottom: 0; }
 .doc .fluxo td { vertical-align: middle; min-width: 0; } .doc .fluxo td:nth-child(even) { width: 34px; padding: 4px; text-align: center; color: var(--muted-foreground); }
+
+.doc .desenho { margin: 8px 0 14px; border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; background: #fff; } .doc .desenho svg { display: block; width: 100%; height: auto; min-width: 560px; }

@@ -5,6 +5,7 @@ import { Previa } from "@/components/previa"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { emPng } from "@/lib/imagem"
 import { chamar, type Conta } from "@/lib/conta"
 import type { Publicada } from "@/lib/guarda"
 import type { Doc, Saida } from "@/lib/nucleo"
@@ -24,7 +25,7 @@ export function Publicar({ d, g, conta, aoFechar, aoEntrar, aoSessao, aoPublicar
     if (indo || !aprovo) return
     setIndo(true); setFalha(null)
     try {
-      const r = await chamar("publicar", { produto: d.produto, tipo: d.tipo, valores: d.valores, aprovado: { email: conta.email, titulo: g.titulo, storage: g.storage } }), j = r.j as { erro: string; link: string; por: string; aviso?: string; minha?: boolean }
+      const r = await chamar("publicar", { produto: d.produto, tipo: d.tipo, valores: d.valores, imagem: g.fluxograma ? await emPng(g.fluxograma) : null, aprovado: { email: conta.email, titulo: g.titulo, storage: g.storage } }), j = r.j as { erro: string; link: string; por: string; aviso?: string; minha?: boolean }
       if (r.ok) { const p = { link: j.link, por: j.por, em: Date.now() }; aoPublicar(p); setFeita({ p, aviso: j.aviso }) }
       else { setFalha(j); if (r.status === 401 || r.status === 409) aoSessao() }
     } catch { setFalha({ erro: "A ferramenta parou de responder. Abra de novo pelo ABRIR.cmd e tente outra vez: se a página já tiver nascido, ela avisa e não duplica." }) }

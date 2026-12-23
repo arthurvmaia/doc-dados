@@ -9,8 +9,8 @@
 
   /* ---------- dados da demonstração (inventados) ---------- */
   var TEMPLATES = [
-    ['Ingestão', ['Resumo', 'Visão geral e fluxograma', 'Execução', 'Controles de qualidade', 'Ativos e referências']],
-    ['Camada analítica', ['Resumo', 'Visão geral e fluxograma', 'Tabelas e views', 'Regras de negócio', 'Execução']],
+    ['Ingestão', ['Resumo', 'Visão geral e fluxograma', 'Detalhe por componente', 'Schema das tabelas', 'Controles de qualidade']],
+    ['Camada analítica', ['Resumo', 'Visão geral e fluxograma', 'Regras de negócio', 'Detalhe por componente', 'Schema das tabelas']],
     ['Envio e exportação', ['Resumo', 'Destino', 'Público e regras', 'Dados pessoais', 'Layout', 'Execução']],
     ['Painel e indicador', ['Resumo', 'Uso', 'Indicadores', 'Dados']],
     ['Incidente', ['Resumo', 'Diagnóstico', 'Correção', 'Para não repetir']],

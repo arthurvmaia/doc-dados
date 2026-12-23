@@ -1,8 +1,8 @@
 /* NÚCLEO: valida a entrada, resolve caminho e título e gera a doc. Roda igual no navegador e no Node. */
 (function (raiz, f) {
-  if (typeof module === 'object') module.exports = f(require('./dados/templates.js'), require('./dados/produtos.js'));
-  else raiz.NUCLEO = f(raiz.TEMPLATES, raiz.PRODUTOS);
-})(this, function (T, P) {
+  if (typeof module === 'object') module.exports = f(require('./dados/templates.js'), require('./dados/produtos.js'), require('./fluxograma.js'));
+  else raiz.NUCLEO = f(raiz.TEMPLATES, raiz.PRODUTOS, raiz.FLUXOGRAMA);
+})(this, function (T, P, F) {
   const semControle = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
   const esc = s => semControle(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const linhas = s => String(s || '').split(/\r?\n/).map(x => x.trim().replace(/^[-*•]\s+|^\d+[.)]\s+/, '')).filter(Boolean);
@@ -88,6 +88,11 @@
     return [[limpo(linhas(v.fontes).map(y => [y.replace(/^`|`$/g, ''), true])), limpo(pipe), limpo(alvo)]];
   }
 
+  function desenho(c, v) {
+    if (c.id === 'fluxo') return F.montar(v, linhasTabela(c, v.fluxo).map(l => ({ origens: String(l.origem || '').split(/[\n;]+|,(?![^(]*\))/), destinos: [l.destino], camada: l.camada, modo: l.modo })));
+    const [de, pipe, pa] = diagrama(c, v)[0]; return F.montar(v, [{ origens: de.map(x => x[0]), destinos: pa.map(x => x[0]), passo: (pipe[0] || [])[0], sub: (pipe[1] || [])[0] }]);
+  }
+
   /* Doc intermediária: a mesma lista de blocos alimenta os três formatos, então eles nunca divergem.
      Ordem da página: resumo, ficha e seções numeradas. */
   function montar(d, quem) {
@@ -112,6 +117,16 @@
         if (ls.length) { h(s.titulo); b.push({ t: 'props', cab: ['Ativo', 'Localização'], linhas: ls.map(l => [l[0], l[1], l[1] !== '-']) }); }
         continue;
       }
+      if (s.detalhe) {
+        // Uma seção por tecnologia, um item por componente, na ordem de "Tecnologias e componentes".
+        const limpo = x => String(x || '').trim(), nome = l => limpo(l.componente) || 'Geral', tec = tem('tecnologias') ? linhasTabela(ids.get('tecnologias'), v.tecnologias) : [], grupos = new Map(), todos = new Set(ok.flatMap(c => linhasTabela(c, v[c.id]).map(nome)));
+        for (const x of new Set([...tec.map(l => limpo(l.componente)).filter(x => todos.has(x)), ...todos])) { const g = limpo((tec.find(l => limpo(l.componente) === x) || {}).tecnologia) || 'Outros componentes'; grupos.set(g, [...(grupos.get(g) || []), x]); }
+        for (const [g, cs] of grupos) { h(g); cs.forEach((x, k) => { b.push({ t: 'sub', x: `${n}.${k + 1} ${x}` });
+          for (const c of ok) { const ls = linhasTabela(c, v[c.id]).filter(l => nome(l) === x), cols = c.colunas.slice(1).filter(q => ls.some(l => limpo(l[q.id]))); if (!cols.length) continue;
+            if (c.id === 'det_codigo') { for (const l of ls) { b.push({ t: 'rot', x: limpo(l.titulo) || 'Código' }); if (limpo(l.codigo)) b.push({ t: 'cod', x: String(l.codigo).replace(/\s+$/, '') }); } continue; }
+            b.push({ t: 'rot', x: c.rotulo }); b.push(c.id === 'det_regras' ? { t: 'ul', itens: ls.map(l => limpo(l.regra)).filter(Boolean) } : { t: 'tab', cols, linhas: ls }); } }); }
+        continue;
+      }
       let props = [], aberta = false;
       const fecha = () => { if (props.length === 1) b.push({ t: 'kv', k: props[0][0], x: props[0][1], codigo: props[0][2] }); else if (props.length) b.push({ t: 'props', cab: ['Propriedade', 'Valor'], linhas: props }); props = []; };
       for (const c of ok) {
@@ -119,8 +134,9 @@
         if (c.secao) { fecha(); h(c.secao); } else if (!aberta) { h(s.titulo); aberta = true; }
         if (['texto', 'escolha', 'codigo', 'link', 'local', 'data'].includes(c.tipo)) { props.push([c.rotulo, c.tipo === 'data' ? dataBR(x) : String(x).trim(), c.tipo === 'codigo' || c.tipo === 'local']); continue; }
         fecha();
-        if (c.diagrama) { b.push({ t: 'fluxo', linhas: diagrama(c, v) }); continue; }
+        if (c.diagrama) { const f = desenho(c, v); if (f) b.push({ t: 'img', f }); b.push({ t: 'fluxo', linhas: diagrama(c, v) }); continue; }
         if (!unico) b.push({ t: 'sub', x: c.rotulo });
+        if (c.porTabela) { const ls = linhasTabela(c, x), de = l => String(l.tabela || '').trim(); for (const t of new Set(ls.map(de))) { const q = ls.filter(l => de(l) === t); if (t) b.push({ t: 'sub', x: t }); b.push({ t: 'tab', cols: c.colunas.filter(k => k.id !== 'tabela' && q.some(l => String(l[k.id] || '').trim())), linhas: q }); } continue; }
         if (c.tipo === 'tabela') b.push({ t: 'tab', cols: c.colunas.filter(k => linhasTabela(c, x).some(l => String(l[k.id] || '').trim())), linhas: linhasTabela(c, x) });
         else if (c.tipo === 'lista' || c.tipo === 'passos') b.push({ t: c.tipo === 'lista' ? 'ul' : 'ol', itens: linhas(x) });
         else if (c.tipo === 'bloco') b.push({ t: 'cod', x: String(x).replace(/\s+$/, '') });
@@ -135,6 +151,7 @@
   const lk = (s, codigo) => urlBoa(s) ? `<a href="${esc(s)}">${esc(s)}</a>` : codigo ? `<code>${esc(s)}</code>` : esc(s);
   const COR = { Sucesso: 'Green', Alerta: 'Yellow', Falha: 'Red', Conforme: 'Green', Desvio: 'Yellow' };
 
+  const IMAGEM = 'fluxograma.png', EDITAVEL = 'fluxograma.drawio';
   function html(b, storage) {
     const cel = (k, x) => { x = String(x || '').trim(); if (!x) return '';
       if (k.status && storage && COR[x]) return `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${COR[x]}</ac:parameter><ac:parameter ac:name="title">${esc(x)}</ac:parameter></ac:structured-macro>`;
@@ -142,6 +159,7 @@
     const dupla = (cab, ls) => '<table><tbody><tr>' + cab.map(x => `<th><p>${esc(x)}</p></th>`).join('') + '</tr>' + ls.map(l => `<tr><td><p>${esc(l[0])}</p></td><td><p>${l[1]}</p></td></tr>`).join('') + '</tbody></table>';
     return b.map(n => {
       switch (n.t) {
+        case 'img': return storage ? `<ac:image ac:align="center" ac:alt="Fluxograma da demanda"><ri:attachment ri:filename="${IMAGEM}" /></ac:image><p>Para editar o desenho, abra no draw.io: <ac:link><ri:attachment ri:filename="${EDITAVEL}" /><ac:plain-text-link-body><![CDATA[${EDITAVEL}]]></ac:plain-text-link-body></ac:link></p>` : `<div class="desenho">${F.svg(n.f)}</div>`;
         case 'painel': { const c = `<h2>${esc(n.x)}</h2>` + n.itens.map(x => `<p>${inl(x)}</p>`).join(''); return storage ? `<ac:structured-macro ac:name="info"><ac:parameter ac:name="icon">false</ac:parameter><ac:rich-text-body>${c}</ac:rich-text-body></ac:structured-macro>` : `<div class="painel">${c}</div>`; }
         case 'ficha': return dupla(n.cab, n.linhas.map(l => [l[0], l[2] ? `<a href="${esc(l[1])}">${esc(l[2])}</a>` : urlBoa(l[1]) ? lk(l[1]) : inl(l[1])]));
         case 'props': return dupla(n.cab, n.linhas.map(l => [l[0], urlBoa(l[1]) || l[2] ? lk(l[1], l[2]) : inl(l[1])]));
@@ -149,6 +167,7 @@
           return `<table${storage ? '' : ' class="fluxo"'}><tbody><tr>` + ['Origem', '', 'Processamento', '', 'Destino'].map(x => `<th><p>${x}</p></th>`).join('') + '</tr>' + n.linhas.map(l => '<tr>' + cx(l[0], '#deebff') + seta + cx(l[1], '#eae6ff') + seta + cx(l[2], '#fffae6') + '</tr>').join('') + '</tbody></table>'; }
         case 'h': return `<h2>${esc(n.x)}</h2>`;
         case 'sub': return `<h3>${esc(n.x)}</h3>`;
+        case 'rot': return `<p><strong>${esc(n.x)}</strong></p>`;
         case 'p': return `<p>${inl(n.x)}</p>`;
         case 'kv': return `<p><strong>${esc(n.k)}:</strong> ${urlBoa(n.x) ? lk(n.x) : n.codigo ? '<code>' + esc(n.x) + '</code>' : inl(n.x)}</p>`;
         case 'ul': case 'ol': return `<${n.t}>` + n.itens.map(i => `<li><p>${inl(i)}</p></li>`).join('') + `</${n.t}>`;
@@ -161,8 +180,9 @@
     const c = s => String(s || '').trim().replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
     const tab = (h, ls) => ['| ' + h.join(' | ') + ' |', '|' + h.map(() => '---').join('|') + '|', ...ls.map(l => '| ' + l.join(' | ') + ' |')].join('\n');
     return b.map(n => ({
+      img: () => '```mermaid\n' + F.mermaid(n.f) + '\n```',
       painel: () => '## ' + n.x + '\n\n' + n.itens.join('\n\n'), ficha: () => tab(n.cab, n.linhas.map(l => [c(l[0]), l[2] ? `[${l[2]}](${l[1]})` : c(l[1])])), props: () => tab(n.cab, n.linhas.map(l => [c(l[0]), l[2] && !urlBoa(l[1]) ? '`' + c(l[1]) + '`' : c(l[1])])),
-      fluxo: () => tab(['Origem', '', 'Processamento', '', 'Destino'], n.linhas.map(l => { const t = l.map(q => q.map(y => y[1] ? '`' + c(y[0]) + '`' : c(y[0])).join('<br>') || 'A definir'); return [t[0], '→', t[1], '→', t[2]]; })), h: () => '## ' + n.x, sub: () => '### ' + n.x, p: () => n.x,
+      fluxo: () => tab(['Origem', '', 'Processamento', '', 'Destino'], n.linhas.map(l => { const t = l.map(q => q.map(y => y[1] ? '`' + c(y[0]) + '`' : c(y[0])).join('<br>') || 'A definir'); return [t[0], '→', t[1], '→', t[2]]; })), h: () => '## ' + n.x, sub: () => '### ' + n.x, rot: () => '**' + n.x + '**', p: () => n.x,
       kv: () => `**${n.k}:** ${n.codigo ? '`' + n.x + '`' : n.x}`, ul: () => n.itens.map(i => '- ' + i).join('\n'), ol: () => n.itens.map((i, k) => (k + 1) + '. ' + i).join('\n'),
       tab: () => tab(n.cols.map(k => k.rotulo), n.linhas.map(l => n.cols.map(k => k.codigo && c(l[k.id]) ? '`' + c(l[k.id]) + '`' : c(l[k.id])))),
       cod: () => '```\n' + n.x + '\n```'
@@ -171,8 +191,9 @@
   // quem: nome de quem entrou, que aparece como responsável.
   function gerar(d, quem) {
     const erros = validar(d); if (!produto(d && d.produto) || !T.tipos[d.tipo]) return { erros };
-    const b = montar(d, quem);
-    return { erros, titulo: titulo(d), caminho: caminho(d), etiquetas: etiquetas(d), html: html(b, false), storage: html(b, true), markdown: markdown(b) };
+    const b = montar(d, quem), i = b.find(n => n.t === 'img');
+    // semImagem: o texto que vai quando a imagem não pôde ser gerada.
+    return { fluxograma: i ? { svg: F.svg(i.f), drawio: F.drawio(i.f, titulo(d)), largura: i.f.w, altura: i.f.h, imagem: IMAGEM, editavel: EDITAVEL } : null, semImagem: i ? html(b.filter(n => n !== i), true) : null, erros, titulo: titulo(d), caminho: caminho(d), etiquetas: etiquetas(d), html: html(b, false), storage: html(b, true), markdown: markdown(b) };
   }
   return { gerar, validar, historia, ativo, tiposDo, campos, produto, nomePagina, linhasTabela, vazio, T, P };
 });

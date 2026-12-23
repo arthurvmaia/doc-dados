@@ -6,7 +6,9 @@
    secao: na doc, o campo abre uma seção numerada própria, com esse nome
    resumo: true vai para o quadro do topo | ficha: true vai para a tabela do topo | diagrama: true vira o fluxograma
    ativos: true (na seção) junta links, tabelas e pipeline numa tabela só
-   Seção sem nenhum campo preenchido não aparece na doc. */
+   detalhe: true (na seção) agrupa as tabelas pela coluna "componente": uma seção por tecnologia e um item (5.1, 5.2...) por componente
+   porTabela: true separa as linhas pela coluna "tabela" | coluna com bloco: true guarda código
+   O template vem completo e só o essencial é obrigatório: seção sem nenhum campo preenchido não aparece na doc. */
 (function (raiz, f) { if (typeof module === 'object') module.exports = f(); else raiz.TEMPLATES = f(); })(this, function () {
   const col = (id, rotulo, extra) => Object.assign({ id, rotulo }, extra);
 
@@ -39,7 +41,7 @@
     { id: 'linha_tempo', secao: 'Linha do tempo', rotulo: 'Linha do tempo', tipo: 'tabela', ajuda: 'Só se houver mais de um horário no dia. Horário de Brasília.', colunas: [col('horario', 'Horário (Brasília)'), col('evento', 'Evento')] }
   ] };
 
-  const CONTROLES = { id: 'controles', secao: 'Controles de qualidade', cartoes: true, rotulo: 'Controles de qualidade', tipo: 'tabela', obrigatorio: true, ajuda: 'O que é conferido e o que acontece quando dá errado.', colunas: [
+  const CONTROLES = { id: 'controles', secao: 'Controles de qualidade', cartoes: true, rotulo: 'Controles de qualidade', tipo: 'tabela', ajuda: 'O que é conferido e o que acontece quando dá errado.', colunas: [
     col('etapa', 'Etapa'), col('controle', 'Controle'), col('falha', 'Resultado em falha')] };
   const SEGURANCA = [
     { id: 'seguranca', secao: 'Segurança e acessos', cartoes: true, rotulo: 'Segurança e acessos', tipo: 'tabela', ajuda: 'Permissões, contas de serviço, máscaras. O nome do segredo pode; o valor, nunca.', colunas: [col('recurso', 'Recurso'), col('requisito', 'Requisito')] },
@@ -54,9 +56,22 @@
     { id: 'link_execucao', rotulo: 'Link da DAG, pipeline ou job', tipo: 'link', ajuda: 'O endereço no Airflow, Data Factory ou Databricks.' },
     { id: 'agendamento', rotulo: 'Frequência e horário', tipo: 'texto', obrigatorio: true, ajuda: 'Com o fuso. Ex.: todo dia às 06:00 (Brasília), dados do dia anterior.' },
     { id: 'retentativas', rotulo: 'Retentativas', tipo: 'texto', ajuda: 'Ex.: 2, com intervalo de 10 minutos.' },
-    { id: 'aviso', rotulo: 'Quem é avisado se falhar', tipo: 'texto', ajuda: 'Ex.: e-mail do time, canal no Teams.' },
-    { id: 'parametros', rotulo: 'Parâmetros', tipo: 'tabela', ajuda: 'O que dá para mudar ao rodar. Nunca escreva senha aqui.', colunas: [col('parametro', 'Parâmetro', { codigo: true }), col('padrao', 'Valor padrão', { codigo: true }), col('onde', 'Onde', { codigo: true })] }
+    { id: 'aviso', rotulo: 'Quem é avisado se falhar', tipo: 'texto', ajuda: 'Ex.: e-mail do time, canal no Teams.' }
   ];
+
+  const comp = col('componente', 'Componente', { codigo: true });
+  // Quantos componentes a demanda tiver: job, notebook, DAG, pipeline, função, tópico. O nome repete o de "Tecnologias e componentes".
+  const DETALHE = { titulo: 'Detalhe por componente', detalhe: true, campos: [
+    { id: 'det_props', cartoes: true, rotulo: 'Propriedades', tipo: 'tabela', ajuda: 'Uma linha por informação. Ex.: agendamento, cluster, conta que executa, endereço, autenticação.', colunas: [comp, col('propriedade', 'Propriedade'), col('valor', 'Valor')] },
+    { id: 'det_etapas', cartoes: true, rotulo: 'Etapas', tipo: 'tabela', ajuda: 'O que cada job, notebook ou DAG faz por dentro, na ordem.', colunas: [comp, col('etapa', 'Etapa'), col('descricao', 'Descrição'), col('depende', 'Depende de'), col('falha', 'Falha quando')] },
+    { id: 'parametros', cartoes: true, rotulo: 'Parâmetros', tipo: 'tabela', ajuda: 'O que dá para mudar ao rodar. Nunca escreva senha aqui.', colunas: [comp, col('parametro', 'Parâmetro', { codigo: true }), col('padrao', 'Valor padrão', { codigo: true }), col('descricao', 'Descrição')] },
+    { id: 'det_tabelas', cartoes: true, rotulo: 'Tabelas usadas', tipo: 'tabela', colunas: [comp, col('tabela', 'Tabela', { codigo: true }), col('uso', 'Uso'), col('juncao', 'Junção', { codigo: true })] },
+    { id: 'det_regras', cartoes: true, rotulo: 'Regras', tipo: 'tabela', ajuda: 'Filtros, deduplicação, conversões, critérios. Uma por linha.', colunas: [comp, col('regra', 'Regra')] },
+    { id: 'det_codigo', cartoes: true, rotulo: 'Consultas e exemplos', tipo: 'tabela', ajuda: 'SQL principal, filtro, evento publicado ou chamada.', colunas: [comp, col('titulo', 'Título'), col('codigo', 'Código', { bloco: true })] }
+  ] };
+  const ESQUEMA = { titulo: 'Schema das tabelas', campos: [Object.assign({}, LAYOUT.campos[0], { rotulo: 'Colunas', obrigatorio: false, porTabela: true })] };
+  const CONTEXTO = { titulo: 'Contexto', campos: [{ id: 'contexto', rotulo: 'Por que esta demanda existe', tipo: 'longo', ajuda: 'O problema, o que muda e para quem.' }] };
+  const REGRAS = { titulo: 'Regras de negócio', campos: [{ id: 'regras', rotulo: 'Regras gerais', tipo: 'lista', ajuda: 'O que vale para a demanda toda. Uma por linha.' }] };
 
   const CARGA = { titulo: 'Resumo de carga', campos: [
     { id: 'carga_periodo', rotulo: 'Período dos números', tipo: 'texto', ajuda: 'Ex.: Outubro/2026' },
@@ -72,15 +87,15 @@
     cabecalho: CABECALHO,
     tipos: {
       ingestao: { nome: 'Ingestão', quando: 'Dado entrando na plataforma: arquivo de parceiro, banco transacional, API, evento, GCS, Teradata.', secoes: [
-        ENTREGUE,
+        ENTREGUE, CONTEXTO,
         { titulo: 'Visão geral do fluxo', campos: [
           { id: 'etapas', rotulo: 'Etapas', tipo: 'passos', obrigatorio: true, ajuda: 'Uma etapa por linha, na ordem em que acontecem.' },
           { id: 'fluxo', secao: 'Fluxograma', diagrama: true, cartoes: true, rotulo: 'Caminho do dado', tipo: 'tabela', obrigatorio: true, ajuda: 'O fluxograma da página sai daqui.', colunas: [
             col('origem', 'Origem', { codigo: true }), col('destino', 'Destino', { codigo: true }), col('camada', 'Camada', { opcoes: ['', 'Raw', 'Bronze', 'Silver', 'Gold'] }), col('modo', 'Modo de carga', { opcoes: ['', 'Incremental', 'Substitui tudo', 'Acumula histórico', 'Streaming'] })] }] },
-        COMPONENTES, { titulo: 'Execução', campos: AGENDA }, QUALIDADE, CARGA, ATIVOS] },
+        COMPONENTES, REGRAS, { titulo: 'Execução', campos: AGENDA }, DETALHE, ESQUEMA, QUALIDADE, CARGA, ATIVOS] },
 
       gold: { nome: 'Camada analítica', quando: 'Tabela ou view Gold (ou Silver tratada) para consumo, indicadores ou fechamento.', secoes: [
-        ENTREGUE,
+        ENTREGUE, CONTEXTO,
         { titulo: 'Visão geral do fluxo', campos: [
           { id: 'tem_carga', ficha: true, rotulo: 'Tem carga agendada?', tipo: 'escolha', obrigatorio: true, opcoes: ['Sim', 'Não, é uma view'], ajuda: 'View lógica não tem DAG nem horário.' },
           ...quando('tem_carga', 'Sim', [{ id: 'etapas', rotulo: 'Etapas', tipo: 'passos', ajuda: 'Uma etapa por linha, na ordem em que acontecem.' }]),
@@ -94,11 +109,11 @@
           { id: 'regras', rotulo: 'Regras aplicadas', tipo: 'lista', obrigatorio: true, ajuda: 'Filtros, deduplicação, de-para, critérios de entrada e saída. Uma por linha.' },
           { id: 'consulta', rotulo: 'Consulta principal', tipo: 'bloco', ajuda: 'O SQL da view ou da carga, se ajudar quem for manter.' },
           { id: 'validado', rotulo: 'Quem validou as regras', tipo: 'texto' }] },
-        COMPONENTES, { titulo: 'Execução', campos: quando('tem_carga', 'Sim', AGENDA) },
+        COMPONENTES, { titulo: 'Execução', campos: quando('tem_carga', 'Sim', AGENDA) }, DETALHE, ESQUEMA,
         { titulo: QUALIDADE.titulo, campos: [...quando('tem_carga', 'Sim', [CONTROLES]), ...SEGURANCA] }, CARGA, ATIVOS] },
 
       exportacao: { nome: 'Envio e exportação', quando: 'Dado saindo: mailing, régua de cobrança, arquivo para parceiro, carga no Teradata ou no CRM.', secoes: [
-        ENTREGUE,
+        ENTREGUE, CONTEXTO,
         { titulo: 'Visão geral do fluxo', campos: [
           { id: 'etapas', rotulo: 'Etapas', tipo: 'passos', obrigatorio: true, ajuda: 'Uma etapa por linha, na ordem em que acontecem.' },
           { id: 'fontes', secao: 'Fluxograma', diagrama: true, rotulo: 'Tabelas de origem', tipo: 'lista', obrigatorio: true, ajuda: 'Uma por linha. O fluxograma da página sai daqui.' }] },
@@ -112,7 +127,7 @@
         { titulo: 'Dados pessoais', campos: [
           { id: 'pii', rotulo: 'Leva dado pessoal?', tipo: 'escolha', obrigatorio: true, opcoes: ['Não', 'Sim'] },
           { id: 'pii_protecao', rotulo: 'Quais e como são protegidos', tipo: 'longo', obrigatorio: true, mostraSe: { campo: 'pii', valor: 'Sim' } }] },
-        LAYOUT, COMPONENTES, { titulo: 'Execução', campos: AGENDA }, QUALIDADE, CARGA, ATIVOS] },
+        LAYOUT, COMPONENTES, { titulo: 'Execução', campos: AGENDA }, DETALHE, QUALIDADE, CARGA, ATIVOS] },
 
       painel: { nome: 'Painel e indicador', quando: 'Dashboard, relatório automático ou alerta de indicador.', secoes: [
         ENTREGUE,

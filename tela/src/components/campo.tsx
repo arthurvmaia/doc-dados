@@ -42,6 +42,8 @@ function Tabela({ campo, valor, aoMudar }: Props) {
       <NativeSelect {...p} className="w-full" onChange={(e) => muda(i, k.id, e.target.value)}>
         {k.opcoes.map((o) => <NativeSelectOption key={o} value={o}>{o || "Selecione"}</NativeSelectOption>)}
       </NativeSelect>
+    ) : k.bloco ? (
+      <Textarea {...p} rows={5} spellCheck={false} className="max-h-80 font-mono text-[13px]" onChange={(e) => muda(i, k.id, e.target.value)} />
     ) : campo.cartoes ? (
       <Textarea {...p} rows={1} className={cn("min-h-8 py-1.5", k.codigo && "font-mono text-[13px]")} onChange={(e) => muda(i, k.id, e.target.value.replace(/\n/g, " "))} onPaste={(e) => colar(e, i, j)} />
     ) : (

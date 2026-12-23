@@ -1,4 +1,4 @@
-export type Coluna = { id: string; rotulo: string; opcoes?: string[]; codigo?: boolean; status?: boolean }
+export type Coluna = { id: string; rotulo: string; opcoes?: string[]; bloco?: boolean; codigo?: boolean; status?: boolean }
 export type Campo = {
   id: string; rotulo: string; obrigatorio?: boolean; ajuda?: string; opcoes?: string[]; colunas?: Coluna[]
   tipo: "texto" | "longo" | "lista" | "passos" | "escolha" | "data" | "link" | "local" | "codigo" | "bloco" | "tabela"
@@ -12,7 +12,7 @@ export type Sugestao = { campo: string; valor: string | Linha[]; origem: string;
 export type Leitura = { pasta: string; lidos: number; falhas: number; cortou?: boolean; produto: string | null; tipo: string | null; sugestoes: Sugestao[] }
 export type Erro = { campo: string; msg: string }
 export type Produto = { id: string; nome: string; area: string; tipos: string[] }
-export type Saida = { erros: Erro[]; titulo: string; caminho: string[]; html: string; storage: string; markdown: string }
+export type Saida = { erros: Erro[]; titulo: string; caminho: string[]; html: string; storage: string; markdown: string; fluxograma: { svg: string; largura: number; altura: number } | null }
 type Secao = { titulo: string; campos: Campo[] }
 
 type Nucleo = {

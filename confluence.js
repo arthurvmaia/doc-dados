@@ -76,13 +76,19 @@ function cliente(env = process.env) {
     return { espaco: esp, pasta: pasta.title, pode, filhos: (await filhos(R.pastaId)).map(x => x.title), itens: await situacao(esp) };
   };
   const link = p => site + '/wiki' + ((p._links && (p._links.webui || p._links.editui)) || '/pages/viewpage.action?pageId=' + p.id);
-  return { api, espacoId, achar, eu, email, paginaDoProduto, situacao, permissao, conferir, arvore, link, site };
+  // Anexa um arquivo à página. A Atlassian exige o cabeçalho X-Atlassian-Token contra pedido forjado.
+  const anexar = async (pagina, nome, tipo, dados) => {
+    const { base, aut } = await via, corpo = new FormData(); corpo.append('file', new Blob([dados], { type: tipo }), nome); corpo.append('minorEdit', 'true');
+    const r = await pede(`${base}/wiki/rest/api/content/${pagina}/child/attachment`, { method: 'POST', headers: { Authorization: aut, Accept: 'application/json', 'X-Atlassian-Token': 'nocheck' }, body: corpo });
+    if (!r.ok) throw new Aviso('O Confluence não aceitou o anexo.', { status: r.status });
+  };
+  return { api, anexar, espacoId, achar, eu, email, paginaDoProduto, situacao, permissao, conferir, arvore, link, site };
 }
 
 /* Publica a página no nome de quem entrou, depois que a pessoa revisou e aprovou na tela. Nunca sobrescreve página existente.
    Resposta perdida: o título publicado é único no espaço, então dá para conferir se a página nasceu, e tentar de novo não duplica. */
 const emCurso = new Set();
-async function publicar(doc, c) {
+async function publicar(doc, c, png) {
   if (!c) throw new Aviso('Entre com a sua conta Atlassian para publicar.', { status: 401 });
   let g = N.gerar(doc); if (g.erros.length) throw new Aviso('Faltam campos: ' + g.erros[0].msg, { erros: g.erros });
   const chave = c.site + '|' + g.titulo; if (emCurso.has(chave)) throw new Aviso('Esta documentação já está sendo publicada. Aguarde.');
@@ -97,16 +103,21 @@ async function publicar(doc, c) {
     const ja = await c.achar(esp, g.titulo);
     if (ja) throw new Aviso(minha(ja) ? 'Você já publicou uma página com esse título. O texto de agora não foi enviado.' : eu.id ? 'Já existe uma página com esse título. Nada foi alterado.' : 'Já existe uma página com esse título. Pode ser a sua: confira antes de publicar com outro nome.', { link: c.link(ja), minha: minha(ja) });
     let pg;
-    try { pg = await c.api('POST', '/api/v2/pages', { spaceId: esp, status: 'current', title: g.titulo, parentId: pai.id, body: { representation: 'storage', value: g.storage } }); if (!pg.id) throw new Aviso('O Confluence respondeu sem confirmar a página.', { semResposta: true }); }
+    try { pg = await c.api('POST', '/api/v2/pages', { spaceId: esp, status: 'current', title: g.titulo, parentId: pai.id, body: { representation: 'storage', value: g.fluxograma && !png ? g.semImagem : g.storage } }); if (!pg.id) throw new Aviso('O Confluence respondeu sem confirmar a página.', { semResposta: true }); }
     catch (e) {
       if (!e.semResposta) throw e;
       try { pg = await c.achar(esp, g.titulo); } catch { /* continua sem saber */ }
       // Não existia segundos antes, está no lugar certo: sem saber quem é a pessoa, isso basta.
       if (!pg || !(minha(pg) || (!eu.id && String(pg.parentId) === String(pai.id)))) throw new Aviso(e.message + ' Não deu para confirmar a publicação. Pode tentar de novo: se a página já tiver nascido, a ferramenta avisa e não duplica.');
     }
-    let aviso = null;
-    try { await c.api('POST', `/rest/api/content/${pg.id}/label`, g.etiquetas.map(name => ({ prefix: 'global', name }))); } catch { aviso = 'A página foi publicada, mas sem as etiquetas.'; }
-    return { id: pg.id, titulo: g.titulo, link: c.link(pg), por: eu.nome, aviso };
+    const faltou = [];
+    if (g.fluxograma && !png) faltou.push('a imagem do fluxograma');
+    else if (g.fluxograma) {
+      try { await c.anexar(pg.id, g.fluxograma.imagem, 'image/png', png); } catch { faltou.push(`a imagem do fluxograma (anexe "${g.fluxograma.imagem}" na página)`); }
+      try { await c.anexar(pg.id, g.fluxograma.editavel, 'application/xml', g.fluxograma.drawio); } catch { faltou.push('o arquivo do draw.io'); }
+    }
+    try { await c.api('POST', `/rest/api/content/${pg.id}/label`, g.etiquetas.map(name => ({ prefix: 'global', name }))); } catch { faltou.push('as etiquetas'); }
+    return { id: pg.id, titulo: g.titulo, link: c.link(pg), por: eu.nome, aviso: faltou.length ? `A página foi publicada, mas sem ${faltou.join(' e ')}.` : null };
   } finally { emCurso.delete(chave); }
 }
 module.exports = { cliente, publicar, Aviso };

@@ -56,6 +56,7 @@ Testado de ponta a ponta num Confluence **simulado**, montado a partir da [espec
 | Produtos, áreas e a pasta de destino | `dados/produtos.js` |
 | O que a leitura da pasta reconhece | `contexto.js` |
 | Título, validação e formato da página | `nucleo.js` |
+| Fluxograma (imagem e arquivo do draw.io) | `fluxograma.js` |
 | Conversa com o Confluence | `confluence.js`, `conectar.js`, `criar-arvore.js`, `acesso.js` (login lembrado) |
 | Tela (React, Tailwind e shadcn/ui) | `tela/src/` |
 
