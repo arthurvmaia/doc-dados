@@ -4,8 +4,8 @@
   var $$ = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
   var palco = $('#palco'), slides = $$('.slide');
   // A ordem é a do HTML. O data-n é só o nome do slide no CSS, por isso não segue a ordem.
-  var PASSOS = [0, 1, 0, 1, 3, 3, 3, 1, 0, 0];      // passos extras de cada slide
-  var PRODUTO = 4;                                  // posição do slide de escolher o produto
+  var PASSOS = [0, 1, 0, 5, 1, 3, 3, 3, 1, 0, 0];         // passos extras de cada slide
+  var PRODUTO = 5;                                  // posição do slide de escolher o produto
   var semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
   var s = 0, p = 0;
 
@@ -95,13 +95,178 @@
   }
 
   /* ---------- estado ---------- */
+  /* ---------- "como funciona": cursor, câmera e troca de tela ----------
+     O repouso de cada estado vem das classes (e da posição do cursor, calculada do passo).
+     As animações só passam por cima e somem no fim, então interromper nunca deixa estado errado. */
+  var como = (function () {
+    var janela = $('.cf-janela'), cursor = $('.cf-cursor'), seta = $('svg', cursor), pulso = $('.cf-pulso', cursor);
+    var telas = $$('.cf-tela'), legendas = $$('.cf-leg'), barras = $$('.cf-passo i');
+    var imagens = $$('.cf-tela > .cf-img'), rodapes = $$('.cf-rod');
+    var EASE = 'cubic-bezier(.7,0,.2,1)', SAI = 'cubic-bezier(.2,.8,.2,1)';
+    var anims = [], passo = -1;                       // passo -1: fora do slide
+    // ponto clicado (ou de descanso) em cada tela, em px da imagem
+    var ALVOS = [[1040, 848], [466, 496], [1470, 1022], [700, 612], [1562, 1046], [884, 694]];
+    var REVISAR = [1776, 52];                         // botão do topo, na tela de preencher
+    var FORM_X = 318;                                 // em pé, onde a câmera vê o formulário
+
+    function num(el, v) { return parseFloat(getComputedStyle(el).getPropertyValue(v)); }
+    function quadro(el) { return { x: num(el, '--x'), y: num(el, '--y'), z: num(el, '--z') }; }
+    function mapa(q) { return 'scale(' + q.z + ') translate(' + (-q.x) + 'px,' + (-q.y) + 'px)'; }
+    function emPe() { return palco.classList.contains('retrato'); }
+    function lugar(k, ponto, outro) {
+      var tela = telas[k], q = quadro(tela), alvo = ponto || ALVOS[k];
+      if (k === 2 || k === 4) {                       // o botão está no rodapé recortado
+        var rod = $(emPe() ? '.cf-rod.b' : '.cf-rod.a', tela);
+        return 'translate(' + (rod.offsetLeft + (alvo[0] - num(rod, '--ax')) * q.z) + 'px,' +
+          (rod.offsetTop + (alvo[1] - num(rod, '--ay')) * q.z) + 'px)';
+      }
+      if (k === 3 && emPe() && !ponto) q.x = FORM_X;
+      if (outro) for (var c in outro) q[c] = outro[c];
+      return 'translate(' + (alvo[0] - q.x) * q.z + 'px,' + (alvo[1] - q.y) * q.z + 'px)';
+    }
+    // quadros: [instante em ms, propriedades, curva até o próximo]
+    function animar(el, quadros) {
+      var total = quadros[quadros.length - 1][0];
+      anims.push(el.animate(quadros.map(function (q) {
+        var f = { offset: q[0] / total, easing: q[2] || 'linear' };
+        for (var c in q[1]) f[c] = q[1][c];
+        return f;
+      }), { duration: total }));
+    }
+    function ler(el, prop) { return getComputedStyle(el)[prop]; }
+    function capturar() {
+      var a = {
+        cursor: ler(cursor, 'transform'),
+        telas: telas.map(function (e) { return ler(e, 'opacity'); }),
+        legendas: legendas.map(function (e) { return ler(e, 'opacity'); }),
+        barras: barras.map(function (e) { return ler(e, 'transform'); }),
+        imagens: imagens.map(function (e) { return ler(e, 'transform'); })
+      };
+      anims.forEach(function (x) { x.cancel(); }); anims = [];
+      return a;
+    }
+    // um pulso e um aperto da seta em cada instante da lista
+    function clicar(instantes) {
+      var total = instantes[instantes.length - 1] + 380;
+      var anel = function (t, o, e, c) { return [t, { opacity: o, transform: 'scale(' + e + ')' }, c]; };
+      var tam = function (t, e) { return [t, { transform: 'scale(' + e + ')' }]; };
+      var p = [anel(0, 0, .3)], m = [tam(0, 1)];
+      instantes.forEach(function (t) {
+        p.push(anel(t, 0, .3), anel(t + 1, .9, .3, SAI), anel(t + 360, 0, 1.25));
+        m.push(tam(t - 60, 1), tam(t + 40, .82), tam(t + 180, 1));
+      });
+      p.push(anel(total, 0, 1.25)); m.push(tam(total, 1));
+      animar(pulso, p); animar(seta, m);
+    }
+    // a câmera chega: começa um pouco mais aberta e termina no enquadramento da tela
+    function aproximar(k, t) {
+      var tela = telas[k], q = quadro(tela), W = janela.clientWidth, H = janela.clientHeight, z = q.z * .93;
+      var de = {
+        z: z,
+        x: Math.max(0, Math.min(1920 - W / z, q.x + W / 2 / q.z - W / 2 / z)),
+        y: Math.max(0, Math.min(1140 - H / z, q.y + H / 2 / q.z - H / 2 / z))
+      };
+      animar($('.cf-img', tela), [[0, { transform: mapa(de) }], [t, { transform: mapa(de) }, SAI], [t + 800, { transform: mapa(q) }]]);
+      if (emPe()) return;                             // em pé o rodapé é preso aos cantos e fica parado
+      $$('.cf-rod', tela).forEach(function (rod) {
+        if (!rod.offsetWidth) return;
+        var a = { transformOrigin: '0 100%', transform: 'translateX(' + ((z / q.z - 1) * rod.offsetLeft + z * (q.x - de.x)) + 'px) scale(' + (z / q.z) + ')' };
+        animar(rod, [[0, a], [t, a, SAI], [t + 800, { transformOrigin: '0 100%', transform: 'translateX(0px) scale(1)' }]]);
+      });
+    }
+    // em pé, a tela de preencher mostra o formulário, clica e só então vai para a página
+    function formulario(t) {
+      var q = quadro(telas[3]), de = { x: FORM_X, y: q.y, z: q.z };
+      animar(imagens[3], [[0, { transform: mapa(de) }], [t + 780, { transform: mapa(de) }, EASE], [t + 1150, { transform: mapa(q) }]]);
+    }
+    function mostrar(k, antes) {
+      var de = passo;
+      passo = k;
+      var frente = de >= 0 && k === de + 1;
+      var troca = !frente ? 0 : de === 3 ? 560 : 440;   // instante em que a tela muda
+      // antes de qualquer leitura de estilo, para a cor do passo mudar junto com a tela
+      palco.style.setProperty('--cf-atraso', antes && frente ? troca + 'ms' : '0s');
+      if (k < 0) return;
+      cursor.style.transform = lugar(k);
+      if (!antes || semMovimento.matches) return;
+      var fim = lugar(k);
+      if (de < 0) {                                   // entrando no slide
+        if (k) return;
+        var p0 = new DOMMatrix(fim);
+        var longe = 'translate(' + (p0.m41 + 190) + 'px,' + (p0.m42 - 150) + 'px)';
+        aproximar(0, 200);
+        animar(cursor, [[0, { transform: longe, opacity: 0 }], [500, { transform: longe, opacity: 0 }, EASE],
+          [1300, { transform: fim, opacity: 1 }]]);
+        animar(barras[0], [[0, { transform: emPe() ? 'scaleY(0)' : 'scaleX(0)' }], [500, { transform: emPe() ? 'scaleY(0)' : 'scaleX(0)' }, EASE],
+          [1000, { transform: emPe() ? 'scaleY(1)' : 'scaleX(1)' }]]);
+        return;
+      }
+      if (k === de) return;
+      var dur = 140;                                  // dissolução curta, sem dois textos por muito tempo
+
+      telas.forEach(function (el, i) {
+        var a = antes.telas[i];
+        if (!frente) {
+          if (i === k) { if (k < de) return; animar(el, [[0, { opacity: a }], [dur, { opacity: 1 }]]); }
+          else if (+a > 0) animar(el, k < de ? [[0, { opacity: a }], [dur, { opacity: 0 }]] : [[0, { opacity: a }], [dur, { opacity: a }], [dur + 1, { opacity: 0 }]]);
+          return;
+        }
+        if (i === de) animar(el, [[0, { opacity: a }], [200, { opacity: 1 }], [troca + dur, { opacity: 1 }], [troca + dur + 1, { opacity: 0 }]]);
+        else if (i === k) animar(el, [[0, { opacity: a }], [200, { opacity: 0 }], [troca, { opacity: 0 }], [troca + dur, { opacity: 1 }]]);
+        else if (+a > 0) animar(el, [[0, { opacity: a }], [120, { opacity: 0 }]]);
+      });
+      // legenda: uma sai antes de a outra entrar
+      var sai = frente ? troca : 0;
+      legendas.forEach(function (el, i) {
+        var a = antes.legendas[i];
+        if (i === k) animar(el, [[0, { opacity: 0 }], [sai + 120, { opacity: 0 }], [sai + 300, { opacity: 1 }]]);
+        else if (+a > 0) animar(el, [[0, { opacity: a }], [sai, { opacity: a }], [sai + 110, { opacity: 0 }]]);
+      });
+      barras.forEach(function (el, i) {
+        var a = antes.barras[i], b = ler(el, 'transform');
+        if (a !== b) animar(el, [[0, { transform: a }], [troca, { transform: a }, EASE], [troca + (frente ? 500 : 200), { transform: b }]]);
+      });
+
+      if (!frente) {                                  // voltar ou pular: rápido e sem clique
+        animar(cursor, [[0, { transform: antes.cursor }, SAI], [260, { transform: fim }]]);
+        imagens.forEach(function (el, i) {
+          var b = ler(el, 'transform');
+          if (antes.imagens[i] !== b) animar(el, [[0, { transform: antes.imagens[i] }, SAI], [dur, { transform: b }]]);
+        });
+        return;
+      }
+
+      // 1) clica na tela em que está  2) a tela troca  3) a câmera e o cursor seguem
+      var alvo = lugar(de), clique = 240;
+      if (de === 3) {                                 // a câmera sobe para mostrar o botão do topo
+        var q = quadro(telas[3]), cima = { x: q.x, y: 0, z: q.z };
+        alvo = lugar(3, REVISAR, cima);
+        clique = 360;
+        animar(imagens[3], [[0, { transform: antes.imagens[3] }, EASE], [300, { transform: mapa(cima) }], [troca + dur + 20, { transform: mapa(cima) }]]);
+      } else {
+        var parada = ler(imagens[de], 'transform');
+        if (antes.imagens[de] !== parada) animar(imagens[de], [[0, { transform: antes.imagens[de] }, SAI], [200, { transform: parada }]]);
+      }
+      var vai = troca + 240, chega = vai + (k === 3 ? 400 : 580);
+      animar(cursor, [[0, { transform: antes.cursor }, SAI], [clique - 30, { transform: alvo }],
+        [vai, { transform: alvo }, EASE], [chega, { transform: fim }]]);
+      // ao chegar no formulário há um segundo clique, no campo
+      clicar(k === 3 ? [clique, chega + 30] : [clique]);
+      if (k !== 3) aproximar(k, troca);
+      else if (emPe()) formulario(troca);
+      else aproximar(3, troca);
+    }
+    return { capturar: capturar, mostrar: mostrar, passo: function () { return passo; } };
+  })();
+
   function pintar() {
     slides.forEach(function (sl, i) {
       var on = i === s; sl.classList.toggle('on', on); sl.inert = !on; sl.setAttribute('aria-hidden', !on);
     });
-    var c = 's' + slides[s].dataset.n;
+    var c = 's' + slides[s].dataset.n, antes = como.capturar();
     for (var k = 1; k <= p; k++) c += ' k' + k;
     palco.className = c + (palco.classList.contains('retrato') ? ' retrato' : '');
+    como.mostrar(slides[s].dataset.n === '11' ? p : -1, antes);
     // escolher o produto: os passos do apresentador percorrem os produtos
     escolher(s === PRODUTO ? p : 0);
     var total = 0, feito = 0;
@@ -158,12 +323,13 @@
   /* ---------- escala: um palco deitado e um em pé ---------- */
   function ajustar() {
     var emPe = innerWidth / innerHeight < 0.85, W = emPe ? 780 : 1600, H = emPe ? 1688 : 900;
+    como.capturar();                                  // para o que estiver em movimento
     palco.classList.add('sem-transicao');
     palco.classList.toggle('retrato', emPe);
     document.body.classList.toggle('retrato', emPe);
     var e = Math.min(innerWidth / W, innerHeight / H);
     palco.style.transform = 'translate(' + (innerWidth - W * e) / 2 + 'px,' + (innerHeight - H * e) / 2 + 'px) scale(' + e + ')';
-    escolher(escolhido); medirVoo();
+    escolher(escolhido); medirVoo(); como.mostrar(como.passo());
     palco.offsetWidth; // aplica sem animar
     palco.classList.remove('sem-transicao');
   }

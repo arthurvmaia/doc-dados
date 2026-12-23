@@ -305,8 +305,8 @@ body.retrato #fundo { background-size: auto 62%; background-position: 100% 60%; 
 .retrato #doc td[style] { padding: 6px 8px; } .retrato #doc td[style] code { font-size: .7em; }
 
 /* entrar com a conta (data-n 8) */
-.s8 #arvore { transform: translate(620px, 706px); } .s8 .no.fica { font-size: 22px; transform: translate(calc(var(--i) * 30px), calc(var(--i) * 46px)); height: 44px; }
-.retrato.s8 #arvore { transform: translate(40px, 1345px); } .retrato.s8 .no.fica { font-size: 21px; gap: 8px; transform: translate(calc(var(--i) * 14px), calc(var(--i) * 58px)); }
+.s8 #arvore, .s11 #arvore { transform: translate(620px, 706px); } .s8 .no.fica, .s11 .no.fica { font-size: 22px; transform: translate(calc(var(--i) * 30px), calc(var(--i) * 46px)); height: 44px; }
+.retrato.s8 #arvore, .retrato.s11 #arvore { transform: translate(40px, 1345px); } .retrato.s8 .no.fica, .retrato.s11 .no.fica { font-size: 21px; gap: 8px; transform: translate(calc(var(--i) * 14px), calc(var(--i) * 58px)); }
 [data-n="8"] .sub { top: 268px; }
 #entrada, #suas { background: #fff; border: 1px solid var(--linha); border-radius: 18px; }
 #entrada { left: 570px; top: 350px; width: 460px; padding: 30px 34px; display: grid; gap: 9px; transition: left .8s var(--ease), opacity .6s var(--sai) .4s, translate .7s var(--sai) .4s; }
@@ -344,3 +344,66 @@ body.retrato #fundo { background-size: auto 62%; background-position: 100% 60%; 
 .retrato #desenho { left: 40px; top: 330px; width: 700px; } .retrato #partes { left: 40px; top: 870px; width: 700px; translate: 0 30px; } .retrato #partes h3 { font-size: 32px; } .retrato #partes li { font-size: 28px; padding: 17px 0; } .retrato #partes p { font-size: 24px; }
 .retrato .passos li { padding: 34px 0; } .retrato .depois-mvp i { font-size: 24px; } .retrato .passos { top: 430px; }
 .retrato [data-n="10"] .capa { top: 480px; width: auto; font-size: 100px; } .retrato [data-n="10"] .capa-sub { top: 850px; }
+
+/* como funciona (data-n 11): visão geral com as telas reais
+   estados: k0 entrar, k1 produto, k2 pasta, k3 preencher, k4 revisar, k5 publicada
+   cada tela é enquadrada por --x --y (canto, em px da imagem) e --z (aproximação) */
+[data-n="11"] h2 { top: 112px; }
+.cf-legendas { right: 96px; top: 138px; width: 900px; display: grid; justify-items: end; text-align: right; font-size: 26px; line-height: 1.35; color: var(--cinza); }
+.cf-leg { grid-area: 1/1; opacity: 0; transition: opacity .3s; }
+.cf-trilho { left: 96px; top: 204px; width: 1408px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; list-style: none; }
+.cf-passo { position: relative; display: flex; gap: 10px; padding-top: 18px; border-top: 4px solid var(--linha); font-size: 20px; line-height: 1.3; font-weight: 500; color: var(--cinza); white-space: nowrap; transition: color .3s; }
+.cf-passo i { position: absolute; left: 0; right: 0; top: -4px; height: 4px; background: var(--roxo); transform-origin: 0 0; transform: scaleX(0); transition: transform .5s var(--ease); }
+.cf-passo b { color: var(--roxo); font-weight: 600; }
+.cf-passo small { font-size: 18px; font-weight: 400; }
+.cf-janela { left: 96px; top: 280px; width: 1408px; height: 578px; border: 1px solid #ccc; border-radius: 14px; overflow: hidden; background: #fff; }
+.cf-tela { position: absolute; inset: 0; overflow: hidden; background: #fff; opacity: 0; transition: opacity .4s; }
+.cf-img, .cf-rod img { position: absolute; left: 0; top: 0; width: 1920px; height: 1140px; max-width: none; transform-origin: 0 0; }
+.cf-img { transform: scale(var(--z)) translate(calc(var(--x) * -1px), calc(var(--y) * -1px)); }
+/* rodapé fixo da janela de diálogo, recortado da mesma imagem */
+.cf-rod { position: absolute; bottom: 0; overflow: hidden; background: #fff; left: calc((var(--ax) - var(--x)) * var(--z) * 1px); width: calc(var(--aw) * var(--z) * 1px); height: calc(var(--ah) * var(--z) * 1px); }
+.cf-rod img { transform: scale(var(--z)) translate(calc(var(--ax) * -1px), calc(var(--ay) * -1px)); }
+.cf-rod.b { display: none; }
+.t0 { --x: 195; --y: 301; --z: .92; }
+.t1 { --x: 290; --y: 138; --z: 1.05; }
+.t2 { --x: 256; --y: 61; --z: 1; --ax: 384; --ay: 958; --aw: 1152; --ah: 97; }
+.t3 { --x: 384; --y: 80; --z: .93; }
+.t4 { --x: 219; --y: 45; --z: .95; --ax: 288; --ay: 985; --aw: 1344; --ah: 109; }
+.t5 { --x: 373; --y: 330; --z: 1.2; }
+/* passo ativo e passos já feitos */
+.s11:not(.k1) .t0, .s11.k1:not(.k2) .t1, .s11.k2:not(.k3) .t2, .s11.k3:not(.k4) .t3, .s11.k4:not(.k5) .t4, .s11.k5 .t5 { opacity: 1; }
+.s11:not(.k1) .l0, .s11.k1:not(.k2) .l1, .s11.k2:not(.k3) .l2, .s11.k3:not(.k4) .l3, .s11.k4:not(.k5) .l4, .s11.k5 .l5 { opacity: 1; }
+.s11:not(.k1) .e0, .s11.k1:not(.k2) .e1, .s11.k2:not(.k3) .e2, .s11.k3:not(.k4) .e3, .s11.k4 .e4 { color: var(--tinta); font-weight: 650; }
+.s11 .e0 i, .s11.k1 .e1 i, .s11.k2 .e2 i, .s11.k3 .e3 i, .s11.k4 .e4 i { transform: scaleX(1); }
+
+.retrato [data-n="11"] h2 { top: 140px; }
+.retrato .cf-legendas { left: 40px; right: auto; top: 222px; width: 700px; justify-items: start; text-align: left; font-size: 28px; }
+.retrato .cf-janela { left: 40px; top: 324px; width: 700px; height: 682px; }
+.retrato .cf-trilho { left: 40px; top: 1070px; width: 700px; grid-template-columns: 1fr; gap: 0; }
+.retrato .cf-passo { align-items: center; height: 92px; padding: 0 0 0 24px; border-top: 0; border-left: 4px solid var(--linha); font-size: 30px; }
+.retrato .cf-passo i { top: 0; bottom: 0; left: -4px; right: auto; width: 4px; height: auto; transform: scaleY(0); }
+.retrato .cf-passo small { font-size: 24px; }
+.retrato.s11 .e0 i, .retrato.s11.k1 .e1 i, .retrato.s11.k2 .e2 i, .retrato.s11.k3 .e3 i, .retrato.s11.k4 .e4 i { transform: scaleY(1); }
+.retrato .t0 { --x: 580; --y: 200; --z: .92; }
+.retrato .t1 { --x: 300; --y: 130; --z: .9; }
+.retrato .t2 { --x: 390; --y: 205; --z: .8; --ax: 400; --ay: 958; --aw: 260; --ah: 97; }
+.retrato .t3 { --x: 1100; --y: 100; --z: .875; }
+.retrato .t4 { --x: 418; --y: 137; --z: .71; --ax: 310; --aw: 490; }
+.retrato .t5 { --x: 610; --y: 230; --z: 1; }
+/* em pé o rodapé vem em duas partes: a da esquerda e a dos botões */
+.retrato .t2::after, .retrato .t4::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--ah) * var(--z) * 1px); background: #fff; border-top: 1px solid var(--linha); }
+.retrato .cf-rod { left: 0; z-index: 1; }
+.retrato .cf-rod.b { display: block; left: auto; right: 0; }
+.retrato .t2 .cf-rod.b { --ax: 1165; --aw: 355; }
+.retrato .t4 .cf-rod.b { --ax: 1290; --aw: 320; }
+/* movimento do "como funciona": o repouso é decidido pelas classes, o app.js anima por cima */
+.cf-tela { isolation: isolate; }
+.s11 .cf-tela, .s11 .cf-leg, .s11 .cf-passo i { transition: none; }
+.s11 .cf-passo { transition-delay: var(--cf-atraso, 0s); }
+.cf-cursor { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; pointer-events: none; opacity: 0; }
+.s11 .cf-cursor { opacity: 1; }
+.cf-cursor svg { position: absolute; left: -3px; top: -3px; width: 36px; height: 36px; max-width: none; transform-origin: 3px 3px; }
+.cf-pulso { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border: 4px solid var(--roxo); border-radius: 50%; box-shadow: 0 0 0 2px #fff; opacity: 0; }
+.retrato .cf-cursor svg { left: -4px; top: -4px; width: 52px; height: 52px; transform-origin: 4px 4px; }
+.retrato .cf-pulso { left: -40px; top: -40px; width: 80px; height: 80px; }
+@media (prefers-reduced-motion: reduce) { .cf-cursor { display: none; } }
