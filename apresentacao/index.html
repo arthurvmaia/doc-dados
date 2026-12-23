@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Documentação de Dados</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="fundo" aria-hidden="true"></div>
+<main id="palco" aria-label="Apresentação">
+  <img id="logo" src="compass-uol.png" alt="Compass UOL" width="736" height="112">
+
+  <section class="slide" data-n="1" aria-label="Abertura">
+    <h1 class="capa in">Documentação<br>de Dados</h1>
+    <p class="capa-sub in" style="--d:.15s">A ferramenta do time de dados. Escolha o produto e a doc já nasce com o template certo e o lugar certo no Confluence.</p>
+  </section>
+
+  <section class="slide" data-n="2" aria-label="O problema">
+    <h2 class="in">Páginas demais.<br>Níveis demais.</h2>
+    <p class="sub in" style="--d:.12s">Achar a página certa vira caça ao tesouro.</p>
+    <div class="dado"><strong>E cada doc de um jeito.</strong><span>Umas vazias, outras só com um índice.</span></div>
+    <p class="nota in">Árvore ilustrativa</p>
+  </section>
+
+  <section class="slide" data-n="3" aria-label="A proposta">
+    <h2 class="in">Tudo isso<br>vira <em>3</em> níveis.</h2>
+    <p class="sub in" style="--d:.12s">Área, produto e doc.<br>Toda página tem um lugar só.</p>
+  </section>
+
+  <section class="slide" data-n="4" aria-label="Escolher o produto">
+    <h2 class="in">Escolha o produto. O template vem junto.</h2>
+    <div id="produtos" class="in" style="--d:.1s"></div>
+    <div id="templates" class="in" style="--d:.2s">
+      <h3>7 templates</h3>
+      <div class="lista"><i id="marcador"></i></div>
+    </div>
+    <div id="secoes" class="in" style="--d:.3s"><h3>Principais seções</h3><ol></ol></div>
+    <p class="rot-caminho in" style="--d:.35s">Onde a página vai ficar</p>
+  </section>
+
+  <section class="slide" data-n="5" aria-label="Anexar a pasta de trabalho">
+    <h2 class="in">Anexe a pasta. Os campos se preenchem.</h2>
+    <p class="sub in" style="--d:.1s">Opcional. O código é lido no próprio navegador, nada é enviado.</p>
+    <div id="pasta" class="in" style="--d:.2s">
+      <header><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg><b>pedidos</b><span class="estado"><span class="e0">Preencher com uma pasta</span><span class="e1">3 arquivos</span><span class="e2">Lido no navegador</span></span></header>
+      <div class="arq" style="--i:0"><b>dags/dag_pedidos_diario.py</b><code>DAG(<mark data-v="dag">"dag_pedidos_diario"</mark>,
+    schedule=CronTriggerTimetable(<mark data-v="hora">"0 6 * * *"</mark>,
+    timezone="America/Sao_Paulo"))</code></div>
+      <div class="arq" style="--i:1"><b>sql/carga_pedidos.sql</b><code>insert into <mark data-v="destino">silver.pedidos</mark>
+select * from <mark data-v="origem">bronze.pedidos</mark></code></div>
+      <div class="arq" style="--i:2"><b>.git/config</b><code>[remote "origin"]
+    url = https://<mark data-v="repo">dev.azure.com/time/pedidos</mark></code></div>
+      <i class="varredura"></i>
+    </div>
+  </section>
+
+  <section class="slide" data-n="6" aria-label="Montar, revisar e publicar">
+    <h2 class="in">A doc se monta. Revise e publique.</h2>
+    <p class="sub trava">Campo obrigatório vazio e o que parecer senha ou CPF não passam.</p>
+    <div id="doc">
+      <div class="janela"><b>Confluence (ilustração)</b><span>Dados: Crédito / Dados | Crédito Pessoal</span></div>
+      <header>
+        <span class="situacao"><span class="falta">Faltam 2 itens</span><span class="pronta">Pronta para publicar</span><span class="aprovada">✓ Revisei e aprovo</span></span>
+        <span class="botao publicar"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Publicar no Confluence</span>
+      </header>
+      <article>
+        <h4 class="mont" style="--d:.25s">Ingestão | Crédito Pessoal | Pedidos diários (DADOS-123)</h4>
+        <table class="mont" style="--d:.4s"><tr><th>Produto</th><td>Crédito Pessoal</td></tr><tr><th>História no Jira</th><td><span class="antes vazio">a preencher</span><span class="depois">DADOS-123</span></td></tr><tr><th>Responsável</th><td>Maria Exemplo</td></tr></table>
+        <h5 class="mont" style="--d:.55s">1. Fluxograma</h5>
+        <table class="mont" style="--d:.65s"><tr><td style="background:#deebff"><code>bronze.pedidos</code></td><td class="seta">→</td><td style="background:#eae6ff"><code>dag_pedidos_diario</code></td><td class="seta">→</td><td style="background:#fffae6"><code>silver.pedidos</code></td></tr></table>
+        <h5 class="mont" style="--d:.8s">2. Execução</h5>
+        <p class="mont" style="--d:.9s">A <code>dag_pedidos_diario</code> roda todo dia às 06:00 (Brasília).</p>
+        <h5 class="mont" style="--d:1.05s">3. Ativos e referências</h5>
+        <p class="mont" style="--d:1.15s">Repositório: <code>dev.azure.com/time/pedidos</code></p>
+      </article>
+      <div class="aviso"><b>Documentação publicada</b><span>Em nome de Maria Exemplo, a conta que entrou.</span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-n="7" aria-label="Próximos passos">
+    <h2 class="in">É um MVP.<br>Próximos passos.</h2>
+    <ol class="passos">
+      <li class="in" style="--d:.25s"><b>1</b><span>Ligar no Confluence<small>A publicação no nome do dev está construída e testada em simulação. Falta liberar o acesso e testar no real.</small></span></li>
+      <li class="in" style="--d:.4s"><b>2</b><span>Validar o template padronizado<small>Fechar com o time as seções e os campos de cada tipo de doc.</small></span></li>
+      <li class="in" style="--d:.55s"><b>3</b><span>Validar os produtos com o time<small>Conferir a lista e o template de cada um.</small></span></li>
+      <li class="in" style="--d:.7s"><b>4</b><span>Usar na próxima história<small>Documentar junto com a entrega.</small></span></li>
+    </ol>
+  </section>
+
+  <div id="arvore" aria-hidden="true"></div>
+
+  <div id="form" aria-label="Formulário (recriação)">
+    <header>Ingestão <span>Crédito Pessoal</span></header>
+    <div class="campo" data-v="dag"><label>Nome da DAG</label><div class="caixa"><span class="val">dag_pedidos_diario</span></div><small>de dags/dag_pedidos_diario.py</small></div>
+    <div class="campo" data-v="hora"><label>Horário</label><div class="caixa"><span class="val">Todo dia às 06:00 (Brasília)</span></div><small>de dags/dag_pedidos_diario.py</small></div>
+    <div class="campo" data-v="origem"><label>Origem</label><div class="caixa"><span class="val">bronze.pedidos</span></div><small>de sql/carga_pedidos.sql</small></div>
+    <div class="campo" data-v="destino"><label>Destino</label><div class="caixa"><span class="val">silver.pedidos</span></div><small>de sql/carga_pedidos.sql</small></div>
+    <div class="campo" data-v="repo"><label>Repositório</label><div class="caixa"><span class="val">dev.azure.com/time/pedidos</span></div><small>de .git/config</small></div>
+    <div class="campo manual"><label>História</label><div class="caixa"><span class="antes">Cole o link da história</span><span class="depois">…/browse/DADOS-123</span></div><small><span class="antes">Falta preencher</span></small></div>
+    <div class="campo obs"><label>Resumo</label><div class="caixa"><span class="antes">senha=exemplo123</span><span class="depois">Pedidos do dia na camada Silver</span></div><small><span class="antes">Parece ter senha. Tire antes de publicar.</span></small></div>
+    <footer><span class="revisar"><span class="r0">Proposta: revise antes de aplicar</span><span class="r1">Valores aplicados</span></span><span class="botao aplicar">Aplicar</span></footer>
+  </div>
+</main>
+
+<div id="progresso"><i></i></div>
+<nav aria-label="Controles">
+  <span id="contador" aria-live="polite"></span>
+  <button id="voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="avancar" aria-label="Avançar"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="tela" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

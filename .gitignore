@@ -1,0 +1,10 @@
+node_modules/
+tela/dist/
+dados/registro.json
+_provas/
+.env*
+*.log
+.vercel/
+_local/
+dados/*.tmp
+_auditoria/

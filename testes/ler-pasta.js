@@ -1,0 +1,5 @@
+/* Lê uma pasta do disco com as mesmas regras da tela e mostra o que seria sugerido. Uso: node testes/ler-pasta.js "C:/pasta" */
+const fs = require('fs'), path = require('path'), C = require('../contexto.js');
+function arquivos(raiz) { const r = []; (function anda(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const c = rel + e.name; if (e.isDirectory()) { if (C.entraNaPasta(e.name)) anda(path.join(d, e.name), c + '/'); } else if (C.interessa(c, fs.statSync(path.join(d, e.name)).size)) r.push({ caminho: c, texto: fs.readFileSync(path.join(d, e.name), 'utf8') }); } })(raiz, ''); return r; }
+module.exports = { arquivos };
+if (require.main === module) { const r = C.ler(path.basename(process.argv[2]), arquivos(process.argv[2])); console.log(r.pasta, '| lidos', r.lidos, '| produto', r.produto, '| tipo', r.tipo); r.sugestoes.forEach(s => console.log(`${s.conferir ? '?' : ' '} ${s.campo} <- ${s.origem}\n     ${(typeof s.valor === 'string' ? s.valor.replace(/\n/g, ' / ') : s.valor.length + ' linhas: ' + s.valor.slice(0, 5).map(x => Object.values(x).filter(Boolean).join(' | ')).join('\n        ')).slice(0, 700)}`)); }

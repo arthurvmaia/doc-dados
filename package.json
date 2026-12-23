@@ -1,0 +1,2 @@
+{ "name": "doc-dados", "private": true, "version": "0.2.0", "description": "Documentação do time de dados: preenche, monta e leva ao Confluence.", "engines": { "node": ">=22" },
+  "scripts": { "start": "node servidor.js", "conectar": "node conectar.js", "test": "node --test \"testes/*.test.js\"", "test:tela": "node testes/tela.e2e.js && node testes/abas.e2e.js", "build": "npm --prefix tela run build" } }
