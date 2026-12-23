@@ -4,9 +4,9 @@ A pessoa escolhe o produto, preenche a tela e revisa e publica a documentação 
 
 ## Começar
 
-Precisa do [Node.js](https://nodejs.org) 22 ou mais novo. Nada mais para instalar.
+Precisa do [Node.js](https://nodejs.org) 22.19 ou mais novo. Nada mais para instalar.
 
-1. `git clone` deste repositório.
+1. `git clone` deste repositório, ou [baixe o ZIP](https://github.com/arthurvmaia/doc-dados/archive/refs/heads/main.zip) e extraia.
 2. Dois cliques em **`ABRIR.cmd`** (ou `node servidor.js`). A tela abre em http://127.0.0.1:4747.
 
 As documentações em andamento ficam salvas só no navegador de quem usa.
@@ -27,11 +27,12 @@ O token fica só na memória da janela aberta. Com **Lembrar neste computador**,
 
 ## Criar a árvore (uma pessoa, uma vez)
 
-Antes da primeira publicação, as 5 pastas e as 19 páginas de produto precisam existir.
+Antes da primeira publicação, as 5 pastas de área e as 19 páginas de produto precisam existir. Elas ficam dentro de uma subpasta só nossa, então nada do que já está no espaço é tocado.
 
-1. Feche a janela do `ABRIR.cmd`, se estiver aberta. Dois cliques em **`CONECTAR.cmd`** (ou `node conectar.js`). Ele pede o e-mail e o token.
-2. Ele confere o acesso **sem criar nada**, mostra o que já existe na pasta e o que falta. Só cria se você digitar `CRIAR`.
-3. Envie `dados/arvore.json` para o repositório (`git add dados/arvore.json`, `git commit -m "Árvore do Confluence"` e `git push`): é ele que evita duplicar a árvore no computador dos colegas.
+1. No Confluence, crie à mão a subpasta **Documentação de Dados** dentro de [ST Fintech ART TECH](https://telefonica-vivo-br.atlassian.net/wiki/spaces/SF/folder/991626543/ST+Fintech+ART+TECH).
+2. Feche a janela do `ABRIR.cmd`, se estiver aberta. Dois cliques em **`CONECTAR.cmd`** (ou `node conectar.js`). Ele pede o e-mail e o token.
+3. Ele confere o acesso **sem criar nada** e mostra o que falta. Se não achar a subpasta pelo nome, pede o link dela. Só cria se você digitar `CRIAR`, e no fim abre a tela já com a sua conta.
+4. Mande o arquivo `dados/arvore.json` para quem cuida da ferramenta colocar no repositório: é ele que evita duplicar a árvore no computador dos colegas.
 
 | Mensagem | O que fazer |
 |---|---|
@@ -46,7 +47,7 @@ Antes da primeira publicação, as 5 pastas e as 19 páginas de produto precisam
 
 ## Situação
 
-Testado de ponta a ponta num Confluence **simulado**, montado a partir da [especificação oficial da API](https://developer.atlassian.com/cloud/confluence/rest/v2/). **Ainda não rodou no Confluence real.** Na primeira vez, publique uma documentação de teste, confira e apague antes de liberar para o time.
+Testado de ponta a ponta num Confluence simulado e publicado de verdade num Confluence pessoal de teste. **Ainda não rodou no espaço SF.**
 
 ## Onde mexer
 

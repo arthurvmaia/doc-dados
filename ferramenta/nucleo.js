@@ -23,7 +23,7 @@
   }
   function caminho(d) {
     const p = produto(d.produto), a = P.areas.find(x => x.id === p.area);
-    return [P.raiz.nome, 'Dados: ' + a.nome, nomePagina(p), titulo(d)];
+    return [P.raiz.nome, ...(P.raiz.subpasta ? [P.raiz.subpasta] : []), 'Dados: ' + a.nome, nomePagina(p), titulo(d)];
   }
   const etiquetas = d => ['doc-dados', 'produto-' + d.produto, 'tipo-' + d.tipo];
 

@@ -14,21 +14,32 @@ async function conectar({ env = process.env, log = console.log, perguntar = perg
   if (!e.CONFLUENCE_EMAIL) e.CONFLUENCE_EMAIL = await perguntar('E-mail da sua conta Atlassian: ');
   if (!e.CONFLUENCE_TOKEN) { log('Crie um token em https://id.atlassian.com/manage-profile/security/api-tokens'); e.CONFLUENCE_TOKEN = await esconder('Cole o token (não aparece na tela) e aperte Enter: '); }
   const c = cliente(e); if (!c) throw new Aviso('Faltou o e-mail ou o token.');
-  const r = await c.conferir();
+  let r = await c.conferir();
   log(`\nAcesso certo. Espaço ${N.P.raiz.espaco}, pasta "${r.pasta}".`);
   if (r.pode === false) throw new Aviso('Sua conta lê o espaço, mas não pode criar páginas. Peça a permissão de criar a quem administra o espaço.');
   if (r.pode === null) log('Não deu para confirmar a permissão de criar. Se faltar, a criação avisa.');
   log(r.filhos.length ? 'Já existe na pasta: ' + r.filhos.join(', ') : 'A pasta está vazia.');
+  // A subpasta é criada à mão. Com outro nome, ou em outro lugar do espaço, o link resolve.
+  const sub = () => r.itens.find(i => i.chave === '_raiz');
+  if (sub() && !sub().achado) {
+    log(`\nNão achei a subpasta "${sub().nome}" dentro de "${r.pasta}".`);
+    const id = ((await perguntar('Crie a subpasta no Confluence, abra e cole aqui o link dela (Enter para sair): ')).match(/\/folder\/(\d+)/) || [])[1];
+    if (!id) throw new Aviso('Sem o link da subpasta não dá para continuar. Nada foi criado.');
+    if (id === N.P.raiz.pastaId) throw new Aviso(`Esse é o link de "${r.pasta}". Abra a subpasta e copie o link dela. Nada foi criado.`);
+    const f = await c.api('GET', '/api/v2/folders/' + id); if (f.spaceId && String(f.spaceId) !== String(r.espaco)) throw new Aviso(`Essa pasta não é do espaço ${N.P.raiz.espaco}. Nada foi criado.`);
+    c.arvore.mudar(s => { s.pastas = { ...s.pastas, _raiz: String(f.id) }; }); r = await c.conferir();
+  }
+  if (sub()) log(`Subpasta da documentação: "${sub().achado.title}".`);
   // Guarda onde está o que já existe: se alguém renomear depois, a árvore não duplica.
   if (r.itens.some(i => i.achado)) c.arvore.mudar(s => { for (const i of r.itens) if (i.achado) { const k = i.tipo === 'pasta' ? 'pastas' : 'produtos'; s[k] = { ...s[k], [i.chave]: i.achado.id }; } });
   const falta = r.itens.filter(i => !i.achado), arq = r.itens.filter(i => i.achado && i.achado.status === 'archived');
   if (arq.length) log('\nArquivadas (restaure no Confluence para usar): ' + arq.map(i => i.nome).join(', '));
   if (!falta.length) log('A árvore já está completa.');
   else {
-    if (falta.length < r.itens.length) log('\nATENÇÃO: parte da árvore já existe. Se alguém renomeou ou moveu páginas, atualize o repositório (git pull) antes: o arquivo dados/arvore.json diz onde elas estão.');
-    log(`\nSerá criado em "${r.pasta}" (${falta.filter(i => i.tipo === 'pasta').length} pastas e ${falta.filter(i => i.tipo === 'produto').length} páginas). O que já existe não muda.`);
+    if (r.itens.some(i => i.achado && i.chave !== '_raiz')) log('\nATENÇÃO: parte da árvore já existe. Se alguém renomeou ou moveu páginas, atualize o repositório (git pull) antes: o arquivo dados/arvore.json diz onde elas estão.');
+    log(`\nSerá criado em "${sub() ? sub().achado.title : r.pasta}" (${falta.filter(i => i.tipo === 'pasta').length} pastas e ${falta.filter(i => i.tipo === 'produto').length} páginas). O que já existe não muda.`);
     falta.forEach(i => log((i.tipo === 'pasta' ? '  ' : '    ') + i.nome));
-    if ((await perguntar('\nTodos com acesso ao espaço vão ver. Digite CRIAR para criar, ou Enter para pular: ')) === 'CRIAR') { await criar(true, c, log); log('Envie o arquivo dados/arvore.json para o repositório, para os colegas não duplicarem a árvore:\n  git add dados/arvore.json\n  git commit -m "Árvore do Confluence"\n  git push'); }
+    if ((await perguntar('\nTodos com acesso ao espaço vão ver. Digite CRIAR para criar, ou Enter para pular: ')) === 'CRIAR') { await criar(true, c, log); log('Mande o arquivo dados\\arvore.json para quem cuida da ferramenta: é ele que evita duplicar a árvore no computador dos colegas.'); }
     else log('Nada foi criado. Sem a página do produto, não dá para publicar.');
   }
   return e;

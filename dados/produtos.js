@@ -1,9 +1,10 @@
 /* MAPA DE PRODUTOS. Produto -> área da árvore + tipos de doc que ele usa. O primeiro tipo é o sugerido pela tela.
-   Produto novo = uma linha nova. */
+   Produto novo = uma linha nova.
+ */
 (function (raiz, f) { if (typeof module === 'object') module.exports = f(); else raiz.PRODUTOS = f(); })(this, function () {
   const p = (id, nome, area, tipos) => ({ id, nome, area, tipos });
   return {
-    raiz: { nome: 'ST Fintech ART TECH', espaco: 'SF', pastaId: '991626543', site: 'https://telefonica-vivo-br.atlassian.net' },
+    raiz: { nome: 'ST Fintech ART TECH', espaco: 'SF', pastaId: '991626543', subpasta: 'Documentação de Dados', site: 'https://telefonica-vivo-br.atlassian.net' },
     areas: [
       { id: 'credito', nome: 'Crédito' }, { id: 'conta', nome: 'Conta' }, { id: 'seguros', nome: 'Seguros' },
       { id: 'compartilhado', nome: 'Compartilhados' }, { id: 'plataforma', nome: 'Plataforma' }],

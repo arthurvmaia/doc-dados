@@ -1,7 +1,7 @@
 /* Confluence de mentira, em memória, com as mesmas rotas que usamos. Recusa título repetido, como o de verdade. */
 const http = require('http');
 // modo: classico (token fala com o site) | escopo (Basic pelo gateway) | bearer (Bearer pelo gateway). semPermissao: lê mas não cria.
-module.exports = ({ modo = 'classico', semPermissao = false } = {}) => { const b = { perder: 0, limitar: 0, pg: [], pastas: [], etiquetas: {}, anexos: {}, chamadas: [] }; let n = 100;
+module.exports = ({ modo = 'classico', semPermissao = false } = {}) => { const b = { perder: 0, limitar: 0, pg: [], pastas: [{ id: '51', status: 'current', title: 'Documentação de Dados', parentId: '991626543', spaceId: '7' }], etiquetas: {}, anexos: {}, chamadas: [] }; let n = 100;
   const s = http.createServer(async (q, r) => { const j = (c, o) => { r.writeHead(c, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(o)); }; const ps = []; for await (const p of q) ps.push(p); const bruto = Buffer.concat(ps), form = /^multipart\//.test(q.headers['content-type'] || ''), t = form ? '' : bruto.toString('utf8'), d = t ? JSON.parse(t) : null, u = new URL(q.url, 'http://x'), g0 = u.pathname.startsWith('/ex/confluence/nuvem-1/'), p = u.pathname.replace('/ex/confluence/nuvem-1', ''); b.chamadas.push(q.method + ' ' + p);
     const outra = q.headers.authorization === 'Basic ' + Buffer.from('outra@x.com:tok').toString('base64'); if (b.demora) await new Promise(k => setTimeout(k, b.demora));
     if (p === '/_edge/tenant_info') return j(200, { cloudId: 'nuvem-1' });

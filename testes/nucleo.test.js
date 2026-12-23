@@ -6,7 +6,7 @@ const cheio = (prod, tipo) => { const v = {}; for (const k of N.campos(tipo)) v[
 
 t('os dois exemplos saem prontos e no lugar certo', () => {
   const g = N.gerar(EX['Camada analítica']); a.deepEqual(g.erros, []); a.equal(g.titulo, 'Camada analítica | Seguros (visão consolidada) | Base mensal de apólices ativas (DADOS-101)');
-  a.deepEqual(g.caminho.slice(0, 3), ['ST Fintech ART TECH', 'Dados: Seguros', 'Dados | Seguros (visão consolidada)']);
+  a.deepEqual(g.caminho.slice(0, 4), ['ST Fintech ART TECH', 'Documentação de Dados', 'Dados: Seguros', 'Dados | Seguros (visão consolidada)']);
   for (const x of ['1.200', '2.000', 'R$ 40.000,00', '1.850', 'apolices_ativas_mensal', 'dag_apolices_ativas_mensal']) for (const f of ['html', 'storage', 'markdown']) a.ok(g[f].includes(x), f + ' sem ' + x);
   a.deepEqual(N.gerar(EX['Ingestão']).erros, []); });
 t('todo produto com todo tipo gera, com XML válido e sem código solto', () => { let n = 0; for (const p of N.P.produtos) for (const tp of p.tipos) { const g = N.gerar(cheio(p.id, tp)); a.deepEqual(g.erros, [], p.id + '/' + tp); xmlOk(g.storage); xmlOk(g.html); a.ok(!/<script/i.test(g.html + g.storage.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ''))); n++; } a.ok(n > 100); });

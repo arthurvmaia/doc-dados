@@ -57,7 +57,9 @@ function cliente(env = process.env) {
 
   /* Situação da árvore, só leitura. Primeiro pelo ID guardado (sobrevive a renomear e mover), depois pelo nome. */
   const situacao = async espaco => {
-    const s = arvore.ler(), tem = await filhos(R.pastaId), itens = [];
+    const s = arvore.ler(), itens = []; let tem = await filhos(R.pastaId);
+    // A árvore inteira mora numa subpasta que uma pessoa cria à mão: nada do que já existe na pasta do time é tocado.
+    if (R.subpasta) { const f = (s.pastas._raiz && await pega('/api/v2/folders/' + encodeURIComponent(s.pastas._raiz), ['current'])) || tem.find(x => x.type === 'folder' && x.title === R.subpasta) || null; itens.push({ tipo: 'pasta', chave: '_raiz', nome: R.subpasta, achado: f }); tem = f ? await filhos(f.id) : []; }
     for (const a of N.P.areas) {
       const nome = 'Dados: ' + a.nome, f = (s.pastas[a.id] && await pega('/api/v2/folders/' + encodeURIComponent(s.pastas[a.id]), ['current'])) || tem.find(x => x.type === 'folder' && x.title === nome) || null;
       itens.push({ tipo: 'pasta', chave: a.id, nome, achado: f });

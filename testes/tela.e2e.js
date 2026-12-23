@@ -25,7 +25,7 @@ const DAG = 'from airflow import DAG\nwith DAG(dag_id="dag_teste_pasta", schedul
         if (c.tipo === 'tabela') { for (let i = 0; i < v.length; i++) { if (await cp.locator('[data-linha]').count() <= i) await cp.getByText('Adicionar linha').click(); for (const k of c.colunas) { const x = v[i][k.id]; if (!x) continue; const ce = cp.locator('[data-linha]').nth(i).locator(`[data-coluna="${k.id}"]`); k.opcoes ? await ce.selectOption(x) : await ce.fill(x); } } }
         else if (c.tipo === 'escolha') await cp.locator('select').selectOption(v); else await cp.locator('input,textarea').fill(v); } }
     a.equal(await sit(), 'Pronta para publicar'); ok('preenchida à mão, etapa por etapa, fica pronta');
-    a.equal((await p.locator('#caminho [data-nivel]').allTextContents()).join('>'), 'ST Fintech ART TECH>Dados: Crédito>Dados | Crédito do Trabalhador'); ok('caminho certo na tela'); await p.screenshot({ path: foto('1-editor.png') });
+    a.equal((await p.locator('#caminho [data-nivel]').allTextContents()).join('>'), 'ST Fintech ART TECH>Documentação de Dados>Dados: Crédito>Dados | Crédito do Trabalhador'); ok('caminho certo na tela'); await p.screenshot({ path: foto('1-editor.png') });
     await menu('Copiar formatado'); await some('Documentação copiada'); const cl = await p.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text()); a.ok(cl.includes('contratos_estruturado') && cl.includes('<table')); ok('copia formatado, com tabela');
     const [dl] = await Promise.all([p.waitForEvent('download'), menu('Baixar .md')]); a.ok(/DADOS-102\)\.md$/.test(dl.suggestedFilename())); ok('baixa o .md');
     // entrar, revisar, aprovar e publicar
