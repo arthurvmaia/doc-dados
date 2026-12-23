@@ -3,7 +3,9 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
   var palco = $('#palco'), slides = $$('.slide');
-  var PASSOS = [0, 1, 0, 3, 3, 3, 0];               // passos extras de cada slide
+  // A ordem é a do HTML. O data-n é só o nome do slide no CSS, por isso não segue a ordem.
+  var PASSOS = [0, 1, 0, 1, 3, 3, 3, 1, 0, 0];      // passos extras de cada slide
+  var PRODUTO = 4;                                  // posição do slide de escolher o produto
   var semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
   var s = 0, p = 0;
 
@@ -49,7 +51,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'produto';
     b.innerHTML = '<span>' + pr[1] + '</span><small>' + pr[0] + '</small>';
-    b.addEventListener('click', function () { if (s === 3 && i <= PASSOS[3]) { p = i; pintar(); } else escolher(i); b.blur(); });
+    b.addEventListener('click', function () { if (s === PRODUTO && i <= PASSOS[PRODUTO]) { p = i; pintar(); } else escolher(i); b.blur(); });
     caixaProdutos.appendChild(b);
   });
   caixaProdutos.insertAdjacentHTML('beforeend', '<p>Produtos ilustrativos</p>');
@@ -97,11 +99,11 @@
     slides.forEach(function (sl, i) {
       var on = i === s; sl.classList.toggle('on', on); sl.inert = !on; sl.setAttribute('aria-hidden', !on);
     });
-    var c = 's' + (s + 1);
+    var c = 's' + slides[s].dataset.n;
     for (var k = 1; k <= p; k++) c += ' k' + k;
     palco.className = c + (palco.classList.contains('retrato') ? ' retrato' : '');
-    // slide 4: os passos do apresentador percorrem os produtos
-    escolher(s === 3 ? p : 0);
+    // escolher o produto: os passos do apresentador percorrem os produtos
+    escolher(s === PRODUTO ? p : 0);
     var total = 0, feito = 0;
     PASSOS.forEach(function (n, i) { total += n + 1; if (i < s) feito += n + 1; });
     feito += p;
@@ -114,13 +116,13 @@
   function ir(slide, passo) {
     s = Math.max(0, Math.min(slides.length - 1, slide));
     p = semMovimento.matches && passo === 0 ? PASSOS[s] : Math.max(0, Math.min(PASSOS[s], passo));
-    // sem movimento o slide 4 abre no primeiro produto
-    if (semMovimento.matches && passo === 0 && s === 3) p = 0;
+    // sem movimento, o slide do produto abre no primeiro produto
+    if (semMovimento.matches && passo === 0 && s === PRODUTO) p = 0;
     pintar();
   }
   function avancar() { if (p < PASSOS[s]) { p++; pintar(); } else if (s < slides.length - 1) ir(s + 1, 0); }
   function voltar() {
-    if (p > 0 && !(semMovimento.matches && s !== 3)) { p--; pintar(); }
+    if (p > 0 && !(semMovimento.matches && s !== PRODUTO)) { p--; pintar(); }
     else if (s > 0) { s--; p = PASSOS[s]; pintar(); }
   }
   function telaCheia() {

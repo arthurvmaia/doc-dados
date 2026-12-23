@@ -30,6 +30,25 @@
     <p class="sub in" style="--d:.12s">Área, produto e doc.<br>Toda página tem um lugar só.</p>
   </section>
 
+  <section class="slide" data-n="8" aria-label="Entrar com a própria conta">
+    <h2 class="in">Entre com a sua conta.<br>Veja só as suas docs.</h2>
+    <p class="sub in" style="--d:.12s">É a mesma conta do Jira e do Confluence. A doc sai publicada no nome de quem fez.</p>
+    <div id="entrada" class="in" style="--d:.2s">
+      <img src="compass-uol.png" alt="" width="736" height="112">
+      <b>Entre com a sua conta Atlassian</b>
+      <label>E-mail</label><div class="caixa">maria@exemplo.com</div>
+      <label>Token de acesso</label><div class="caixa">••••••••••••</div>
+      <span class="botao">Entrar</span>
+    </div>
+    <div id="suas">
+      <header><b>Suas documentações</b><span>Maria Exemplo</span></header>
+      <div class="linha" style="--i:0"><b>Pedidos diários (DADOS-123)</b><small>Crédito Pessoal</small><span>Pronta</span></div>
+      <div class="linha" style="--i:1"><b>Cadastros (DADOS-98)</b><small>Conta Digital</small><span>Faltam 2</span></div>
+      <div class="linha pub" style="--i:2"><b>Propostas (DADOS-77)</b><small>Pagamentos</small><span>Publicada</span></div>
+      <p>Rascunhos ficam no navegador. As publicadas vêm do Confluence.</p>
+    </div>
+  </section>
+
   <section class="slide" data-n="4" aria-label="Escolher o produto">
     <h2 class="in">Escolha o produto. O template vem junto.</h2>
     <div id="produtos" class="in" style="--d:.1s"></div>
@@ -59,7 +78,7 @@ select * from <mark data-v="origem">bronze.pedidos</mark></code></div>
 
   <section class="slide" data-n="6" aria-label="Montar, revisar e publicar">
     <h2 class="in">A doc se monta. Revise e publique.</h2>
-    <p class="sub trava">Campo obrigatório vazio e o que parecer senha ou CPF não passam.</p>
+    <p class="sub trava">Só o essencial é obrigatório. O que parecer senha ou CPF não passa.</p>
     <div id="doc">
       <div class="janela"><b>Confluence (ilustração)</b><span>Dados: Crédito / Dados | Crédito Pessoal</span></div>
       <header>
@@ -73,21 +92,37 @@ select * from <mark data-v="origem">bronze.pedidos</mark></code></div>
         <table class="mont" style="--d:.65s"><tr><td style="background:#deebff"><code>bronze.pedidos</code></td><td class="seta">→</td><td style="background:#eae6ff"><code>dag_pedidos_diario</code></td><td class="seta">→</td><td style="background:#fffae6"><code>silver.pedidos</code></td></tr></table>
         <h5 class="mont" style="--d:.8s">2. Execução</h5>
         <p class="mont" style="--d:.9s">A <code>dag_pedidos_diario</code> roda todo dia às 06:00 (Brasília).</p>
-        <h5 class="mont" style="--d:1.05s">3. Ativos e referências</h5>
-        <p class="mont" style="--d:1.15s">Repositório: <code>dev.azure.com/time/pedidos</code></p>
+        <h5 class="mont" style="--d:1.05s">3. Apache Airflow</h5>
+        <p class="mont" style="--d:1.15s"><b>3.1</b> <code>dag_pedidos_diario</code>: etapas, parâmetros e tabelas.</p>
       </article>
       <div class="aviso"><b>Documentação publicada</b><span>Em nome de Maria Exemplo, a conta que entrou.</span></div>
+    </div>
+  </section>
+
+  <section class="slide" data-n="9" aria-label="Fluxograma e detalhe por componente">
+    <h2 class="in">O fluxograma sai pronto.</h2>
+    <p class="sub in" style="--d:.1s">Imagem na página e arquivo do draw.io em anexo, para editar.</p>
+    <div id="desenho"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 918 489" role="img" aria-label="Fluxograma da demanda"><defs><marker id="fx-seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#44546f"/></marker></defs><rect width="918" height="489" fill="#ffffff"/><rect x="20" y="20" width="878" height="132" rx="6" fill="#ffffff" stroke="#0c66e4" stroke-opacity=".45"/><path d="M20 46V26a6 6 0 0 1 6-6H892a6 6 0 0 1 6 6V46z" fill="#e9f2ff"/><rect x="20" y="172" width="878" height="132" rx="6" fill="#ffffff" stroke="#6e5dc6" stroke-opacity=".45"/><path d="M20 198V178a6 6 0 0 1 6-6H892a6 6 0 0 1 6 6V198z" fill="#f3f0ff"/><rect x="20" y="324" width="878" height="139" rx="6" fill="#ffffff" stroke="#b38600" stroke-opacity=".45"/><path d="M20 350V330a6 6 0 0 1 6-6H892a6 6 0 0 1 6 6V350z" fill="#fff7d6"/><path d="M459 310V323" stroke="#44546f" stroke-width="1.4" marker-end="url(#fx-seta)"/><path d="M149 128L149 224" fill="none" stroke="#44546f" stroke-width="1.4" marker-end="url(#fx-seta)"/><path d="M254 407.5L354 407.5" fill="none" stroke="#44546f" stroke-width="1.4" marker-end="url(#fx-seta)"/><path d="M564 407.5L664 407.5" fill="none" stroke="#44546f" stroke-width="1.4" marker-end="url(#fx-seta)"/><text x="32" y="38" font-size="12.5" font-weight="600" fill="#172b4d" stroke="#e9f2ff" stroke-width="6" paint-order="stroke">Orquestração: Apache Airflow</text><text x="32" y="190" font-size="12.5" font-weight="600" fill="#172b4d" stroke="#f3f0ff" stroke-width="6" paint-order="stroke">Processamento: Databricks</text><text x="32" y="342" font-size="12.5" font-weight="600" fill="#172b4d" stroke="#fff7d6" stroke-width="6" paint-order="stroke">Dados</text><rect x="44" y="72" width="210" height="56" rx="8" fill="#e9f2ff" stroke="#0c66e4"/><text x="149" y="96.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d">dag_pedidos_diario</text><text x="149" y="111.5" text-anchor="middle" font-size="11" fill="#44546f">Apache Airflow</text><rect x="44" y="224" width="210" height="56" rx="8" fill="#f3f0ff" stroke="#6e5dc6"/><text x="149" y="248.5" text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d">nbk_trata_pedidos</text><text x="149" y="263.5" text-anchor="middle" font-size="11" fill="#44546f">Databricks</text><path d="M44 384a105 8 0 0 1 210 0v47a105 8 0 0 1 -210 0z" fill="#e9f2ff" stroke="#0c66e4"/><path d="M44 384a105 8 0 0 0 210 0" fill="none" stroke="#0c66e4"/><text x="149" y="409" text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d">bucket-pedidos</text><text x="149" y="424" text-anchor="middle" font-size="11" fill="#44546f">Cloud Storage</text><path d="M354 384a105 8 0 0 1 210 0v47a105 8 0 0 1 -210 0z" fill="#fff7d6" stroke="#b38600"/><path d="M354 384a105 8 0 0 0 210 0" fill="none" stroke="#b38600"/><text x="459" y="409" text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d">pedidos</text><text x="459" y="424" text-anchor="middle" font-size="11" fill="#44546f">exemplo.bronze</text><path d="M664 384a105 8 0 0 1 210 0v47a105 8 0 0 1 -210 0z" fill="#fff7d6" stroke="#b38600"/><path d="M664 384a105 8 0 0 0 210 0" fill="none" stroke="#b38600"/><text x="769" y="409" text-anchor="middle" font-size="12.5" font-weight="600" fill="#172b4d">pedidos</text><text x="769" y="424" text-anchor="middle" font-size="11" fill="#44546f">exemplo.silver</text><text x="301" y="388.5" text-anchor="middle" font-size="10.5" fill="#44546f" stroke="#ffffff" stroke-width="4" paint-order="stroke">Acumula</text><text x="301" y="400.5" text-anchor="middle" font-size="10.5" fill="#44546f" stroke="#ffffff" stroke-width="4" paint-order="stroke">histórico</text><text x="611" y="400.5" text-anchor="middle" font-size="10.5" fill="#44546f" stroke="#ffffff" stroke-width="4" paint-order="stroke">Incremental</text></svg></div>
+    <div id="partes">
+      <h3>E cada componente vira uma parte da doc</h3>
+      <ol><li>Propriedades</li><li>Etapas e quando falha</li><li>Parâmetros</li><li>Tabelas usadas</li><li>Regras</li><li>Consultas e código</li></ol>
+      <p>O que ficar vazio não aparece na página.</p>
     </div>
   </section>
 
   <section class="slide" data-n="7" aria-label="Próximos passos">
     <h2 class="in">É um MVP.<br>Próximos passos.</h2>
     <ol class="passos">
-      <li class="in" style="--d:.25s"><b>1</b><span>Ligar no Confluence<small>A publicação no nome do dev está construída e testada em simulação. Falta liberar o acesso e testar no real.</small></span></li>
-      <li class="in" style="--d:.4s"><b>2</b><span>Validar o template padronizado<small>Fechar com o time as seções e os campos de cada tipo de doc.</small></span></li>
-      <li class="in" style="--d:.55s"><b>3</b><span>Validar os produtos com o time<small>Conferir a lista e o template de cada um.</small></span></li>
-      <li class="in" style="--d:.7s"><b>4</b><span>Usar na próxima história<small>Documentar junto com a entrega.</small></span></li>
+      <li class="in" style="--d:.25s"><b>1</b><span>Ligar no Confluence do time<small>Já publicou num Confluence real de teste. Falta o acesso ao espaço do time.</small></span></li>
+      <li class="in" style="--d:.4s"><b>2</b><span>Validar templates e produtos<small>Fechar com o time as seções de cada tipo de doc e a lista de produtos.</small></span></li>
+      <li class="in" style="--d:.55s"><b>3</b><span>Usar na próxima história<small>Documentar junto com a entrega.</small></span></li>
+      <li class="in depois-mvp" style="--d:.75s"><b>4</b><span><i>Depois do MVP</i>Uma LLM por trás<small>Documentação mais completa, sugestão de texto e testes de código.</small></span></li>
     </ol>
+  </section>
+
+  <section class="slide" data-n="10" aria-label="Sugestões">
+    <h2 class="capa in">Alguma<br>sugestão<br>a mais?</h2>
+    <p class="capa-sub in" style="--d:.15s">O que ajudaria no seu dia a dia e ainda não está aqui?</p>
   </section>
 
   <div id="arvore" aria-hidden="true"></div>
