@@ -123,7 +123,7 @@
         for (const x of new Set([...tec.map(l => limpo(l.componente)).filter(x => todos.has(x)), ...todos])) { const g = limpo((tec.find(l => limpo(l.componente) === x) || {}).tecnologia) || 'Outros componentes'; grupos.set(g, [...(grupos.get(g) || []), x]); }
         for (const [g, cs] of grupos) { h(g); cs.forEach((x, k) => { b.push({ t: 'sub', x: `${n}.${k + 1} ${x}` });
           for (const c of ok) { const ls = linhasTabela(c, v[c.id]).filter(l => nome(l) === x), cols = c.colunas.slice(1).filter(q => ls.some(l => limpo(l[q.id]))); if (!cols.length) continue;
-            if (c.id === 'det_codigo') { for (const l of ls) { b.push({ t: 'rot', x: limpo(l.titulo) || 'Código' }); if (limpo(l.codigo)) b.push({ t: 'cod', x: String(l.codigo).replace(/\s+$/, '') }); } continue; }
+            if (c.id === 'det_codigo') { for (const l of ls) { b.push({ t: 'rot', x: limpo(l.titulo) || 'Código' }); if (limpo(l.codigo)) b.push({ t: 'cod', x: dobra(String(l.codigo).replace(/\s+$/, '')) }); } continue; }
             b.push({ t: 'rot', x: c.rotulo }); b.push(c.id === 'det_regras' ? { t: 'ul', itens: ls.map(l => limpo(l.regra)).filter(Boolean) } : { t: 'tab', cols, linhas: ls }); } }); }
         continue;
       }
@@ -152,6 +152,18 @@
   const COR = { Sucesso: 'Green', Alerta: 'Yellow', Falha: 'Red', Conforme: 'Green', Desvio: 'Yellow' };
 
   const IMAGEM = 'fluxograma.png', EDITAVEL = 'fluxograma.drawio';
+  // Nada na página rola de lado: a imagem cabe na coluna de texto do Confluence e linha longa de SQL continua na de baixo.
+  const COLUNA = 760, LINHA = 78, SQL = /^\s*(?:WITH|SELECT|MERGE|INSERT|CREATE|UPDATE|DELETE)\b/i;
+  function dobra(t) {
+    if (!SQL.test(t)) return t;
+    return t.split('\n').map(l => {
+      if (l.length <= LINHA || /--|\/\*|\*\//.test(l)) return l;
+      const rec = l.match(/^\s*/)[0].slice(0, 30) + '  ', r = []; let ini = 0, corte = -1, asp = '';
+      for (let i = 0; i < l.length; i++) { const c = l[i]; if (asp) { if (c === asp) asp = ''; } else if (c === "'" || c === '"' || c === '`') asp = c; else if (c === ' ' && l.slice(ini, i).trim()) { if (i - ini + (r.length ? rec.length : 0) > LINHA && corte > ini) { r.push(l.slice(ini, corte)); ini = corte + 1; } corte = i; } }
+      if (l.length - ini + (r.length ? rec.length : 0) > LINHA && corte > ini && !asp) { r.push(l.slice(ini, corte)); ini = corte + 1; }
+      return [...r, l.slice(ini)].map((x, i) => i ? rec + x : x).join('\n');
+    }).join('\n');
+  }
   function html(b, storage) {
     const cel = (k, x) => { x = String(x || '').trim(); if (!x) return '';
       if (k.status && storage && COR[x]) return `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${COR[x]}</ac:parameter><ac:parameter ac:name="title">${esc(x)}</ac:parameter></ac:structured-macro>`;
@@ -159,7 +171,7 @@
     const dupla = (cab, ls) => '<table><tbody><tr>' + cab.map(x => `<th><p>${esc(x)}</p></th>`).join('') + '</tr>' + ls.map(l => `<tr><td><p>${esc(l[0])}</p></td><td><p>${l[1]}</p></td></tr>`).join('') + '</tbody></table>';
     return b.map(n => {
       switch (n.t) {
-        case 'img': return storage ? `<ac:image ac:align="center" ac:alt="Fluxograma da demanda"><ri:attachment ri:filename="${IMAGEM}" /></ac:image><p>Para editar o desenho, abra no draw.io: <ac:link><ri:attachment ri:filename="${EDITAVEL}" /><ac:plain-text-link-body><![CDATA[${EDITAVEL}]]></ac:plain-text-link-body></ac:link></p>` : `<div class="desenho">${F.svg(n.f)}</div>`;
+        case 'img': return storage ? `<ac:image ac:align="center" ac:layout="center" ac:width="${Math.min(COLUNA, n.f.w)}" ac:alt="Fluxograma da demanda"><ri:attachment ri:filename="${IMAGEM}" /></ac:image><p>Para editar o desenho, abra no draw.io: <ac:link><ri:attachment ri:filename="${EDITAVEL}" /><ac:plain-text-link-body><![CDATA[${EDITAVEL}]]></ac:plain-text-link-body></ac:link></p>` : `<div class="desenho">${F.svg(n.f)}</div>`;
         case 'painel': { const c = `<h2>${esc(n.x)}</h2>` + n.itens.map(x => `<p>${inl(x)}</p>`).join(''); return storage ? `<ac:structured-macro ac:name="info"><ac:parameter ac:name="icon">false</ac:parameter><ac:rich-text-body>${c}</ac:rich-text-body></ac:structured-macro>` : `<div class="painel">${c}</div>`; }
         case 'ficha': return dupla(n.cab, n.linhas.map(l => [l[0], l[2] ? `<a href="${esc(l[1])}">${esc(l[2])}</a>` : urlBoa(l[1]) ? lk(l[1]) : inl(l[1])]));
         case 'props': return dupla(n.cab, n.linhas.map(l => [l[0], urlBoa(l[1]) || l[2] ? lk(l[1], l[2]) : inl(l[1])]));
