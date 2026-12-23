@@ -54,7 +54,8 @@
     { id: 'link_execucao', rotulo: 'Link da DAG, pipeline ou job', tipo: 'link', ajuda: 'O endereço no Airflow, Data Factory ou Databricks.' },
     { id: 'agendamento', rotulo: 'Frequência e horário', tipo: 'texto', obrigatorio: true, ajuda: 'Com o fuso. Ex.: todo dia às 06:00 (Brasília), dados do dia anterior.' },
     { id: 'retentativas', rotulo: 'Retentativas', tipo: 'texto', ajuda: 'Ex.: 2, com intervalo de 10 minutos.' },
-    { id: 'aviso', rotulo: 'Quem é avisado se falhar', tipo: 'texto', ajuda: 'Ex.: e-mail do time, canal no Teams.' }
+    { id: 'aviso', rotulo: 'Quem é avisado se falhar', tipo: 'texto', ajuda: 'Ex.: e-mail do time, canal no Teams.' },
+    { id: 'parametros', rotulo: 'Parâmetros', tipo: 'tabela', ajuda: 'O que dá para mudar ao rodar. Nunca escreva senha aqui.', colunas: [col('parametro', 'Parâmetro', { codigo: true }), col('padrao', 'Valor padrão', { codigo: true }), col('onde', 'Onde', { codigo: true })] }
   ];
 
   const CARGA = { titulo: 'Resumo de carga', campos: [

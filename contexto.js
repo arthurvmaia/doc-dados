@@ -82,7 +82,7 @@
         let j; try { j = JSON.parse(t.replace(/^\ufeff/, '')); } catch { return; }
         const pr = j && j.properties;
         if (pr && Array.isArray(pr.activities)) pipes.push({ nome: j.name, desc: pr.description, usa: [...t.matchAll(/"referenceName"\s*:\s*"([^"]+)"\s*,\s*"type"\s*:\s*"PipelineReference"/g)].map(m => m[1]), ativ: pr.activities.map(x => x && x.name).filter(Boolean), o });
-        else if (pr && pr.typeProperties && pr.typeProperties.recurrence) gatilhos.push({ txt: gatilhoADF(pr.typeProperties.recurrence), alvos: [].concat(pr.pipelines || []).map(x => x && x.pipelineReference && x.pipelineReference.referenceName), o });
+        else if (pr && pr.typeProperties && pr.typeProperties.recurrence) gatilhos.push({ txt: gatilhoADF(pr.typeProperties.recurrence), alvos: [].concat(pr.pipelines || []).map(x => x && x.pipelineReference && x.pipelineReference.referenceName), par: [].concat(pr.pipelines || []).flatMap(x => Object.entries(x && x.parameters || {})).filter(x => typeof x[1] === 'string' && !/senha|passw|secret|token|key/i.test(x[0])).map(x => x.join(' = ')).join(', '), o });
         else { const l = Array.isArray(j) ? j : j && j.schema && (Array.isArray(j.schema) ? j.schema : j.schema.fields); if (Array.isArray(l) && l.length && l.every(x => x && typeof x.name === 'string' && typeof x.type === 'string' && !x.properties)) l.forEach(x => dic.push({ ...coluna(x.name, x.type, x.description, nomeDe(o).replace(/\.json$/i, '').replace(/[-_.]?schema/i, '')), o })); }
         return;
       }
@@ -114,7 +114,7 @@
       const c = dags.filter(d => d.quando), q = unico(c.map(d => d.quando)); por('agendamento', q.length === 1 && c.length === dags.length ? q[0] : c.map(d => `${d.ids[0]}: ${d.quando}`).join('; '), de(c));
       if (dags.length === 1 && dags[0].tarefas.length > 1) por('etapas', dags[0].tarefas.slice(0, 15).join('\n'), dags[0].o, true);
     } else if (pipes.length) {
-      const usados = new Set(pipes.flatMap(p => p.usa)), raizes = pipes.filter(p => !usados.has(p.nome)), p = raizes.find(x => /^main/i.test(x.nome)) || raizes[0] || pipes[0];
+      const usados = new Set(pipes.flatMap(p => p.usa)), livres = pipes.filter(p => !usados.has(p.nome)), raizes = livres.length ? livres : pipes, p = raizes.find(x => /^main/i.test(x.nome)) || raizes[0];
       por('orquestrador', 'Azure Data Factory', p.o); por('pipeline', p.nome, p.o); por('entregue', p.desc, p.o, true); if (p.ativ.length > 1) por('etapas', p.ativ.slice(0, 15).join('\n'), p.o, true);
       r._adf = { campo: '_adf', valor: p.nome };
     } else if (r._databricks) { por('orquestrador', 'Databricks Job', r._databricks.origem); por('pipeline', r._databricks.valor, r._databricks.origem, true); }
@@ -130,13 +130,95 @@
     return r;
   }
 
+  /* DETALHES: pipelines filhas, notebooks, parâmetros, tentativas, validações, acessos e avisos. Só copia o que está escrito no código. */
+  const LUGAR = { AzureBlobFSLocation: 'Azure Data Lake', AzureBlobStorageLocation: 'Azure Blob Storage', GoogleCloudStorageLocation: 'Google Cloud Storage', AmazonS3Location: 'Amazon S3', SftpLocation: 'SFTP' };
+  const FRASE = { GetMetadata: 'confere se o dado existe', Delete: 'limpa o destino antes de gravar', Copy: 'copia os dados', Wait: 'espera antes de seguir', Fail: 'encerra a pipeline com erro', Lookup: 'consulta a configuração', WebActivity: 'chama um serviço externo', ForEach: 'repete os próximos passos para cada item', Until: 'repete os próximos passos até a condição de saída', SqlServerStoredProcedure: 'executa uma procedure', Script: 'executa um script SQL' };
+  const txtDe = v => typeof v === 'string' ? v : v && typeof v.value === 'string' ? v.value : '', cr = x => '`' + x + '`', vetor = x => Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : [];
+  const curto = (x, n = 220) => x.length > n ? x.slice(0, n).replace(/\s+\S*$/, '') + '...' : x;
+  function cabecalhoDoNotebook(a) {
+    let md = '';
+    if (/\.ipynb$/i.test(a.caminho)) { try { const c = JSON.parse(a.texto).cells.find(x => x.cell_type === 'markdown'); md = c ? [].concat(c.source).join('') : ''; } catch { return {}; } }
+    else { const l = a.texto.split(/\r?\n/).slice(0, 60), i = l.findIndex(x => /^# MAGIC %md/.test(x)); if (i >= 0) { const f = l.findIndex((x, k) => k > i && !/^# MAGIC/.test(x)); md = l.slice(i, f < 0 ? l.length : f).map(x => x.replace(/^# MAGIC ?(%md)?/, '').trim()).join('\n'); } }
+    const l = md.split('\n').map(x => x.trim()), t = l.findIndex(x => /^#{1,3}\s/.test(x)), ini = l.findIndex((x, k) => k > t && x); if (t < 0) return {};
+    const par = []; for (let k = ini; k > 0 && l[k] && !/^#|^\d+\.|^[-*]\s/.test(l[k]); k++) par.push(l[k]);
+    return { titulo: l[t].replace(/^#+\s*/, ''), sobre: curto(par.join(' ').replace(/\*\*/g, '').replace(/(^|[.!?]\s+)[^.!?]*:$/, '$1').trim()) };
+  }
+  function detalhar(arqs) {
+    const pls = new Map(), dss = new Map(), nbs = new Map(), dags = [], r = {}, por = (campo, valor, origem) => { if (valor && valor.length) r[campo] = { campo, valor, origem, conferir: true }; };
+    for (const a of arqs) try {
+      const o = a.caminho;
+      if (/\.json$/i.test(o)) { const j = JSON.parse(a.texto.replace(/^\ufeff/, '')), p = j && j.properties; if (!p || typeof j.name !== 'string') continue;
+        if (Array.isArray(p.activities)) { if (!pls.has(j.name)) pls.set(j.name, { nome: j.name, sobre: p.description || '', at: vetor(p.activities), par: p.parameters || {}, o }); }
+        else if (p.linkedServiceName && p.type && !dss.has(j.name)) { const l = (p.typeProperties || {}).location || {}, pad = Object.entries(p.parameters || {}).filter(([k, x]) => /bucket|container|file_?system/i.test(k) && x && typeof x.defaultValue === 'string').map(x => x[1].defaultValue)[0]; dss.set(j.name, { nome: j.name, tec: LUGAR[l.type] || p.type, comp: [l.fileSystem, l.container, l.bucketName].find(x => typeof x === 'string') || pad || j.name, ls: p.linkedServiceName.referenceName, o }); }
+      } else if (/\.(py|ipynb|scala)$/i.test(o)) { const t = texto(a), nome = nomeDe(o).replace(/\.\w+$/, '');
+        if (/from airflow|import airflow/.test(t)) dags.push({ t, o }); else if (/^# Databricks notebook source|\bdbutils\b/m.test(a.texto) && !nbs.has(nome)) nbs.set(nome, { nome, t, o, ...cabecalhoDoNotebook(a) }); }
+    } catch { /* arquivo com defeito já foi contado na leitura principal */ }
+    const usa = new Set(), citados = [], passos = [], tentativas = new Map(), controles = [], acessos = new Map(), copias = [], ordem = [], visto = new Set();
+    const acesso = (x, para) => { if (x && !acessos.has(x)) acessos.set(x, para); };
+    const anda = at => {
+      const feitos = new Set(), nomes = new Set(at.map(x => x.name)), fila = [...at], em = [];
+      while (fila.length) { let i = fila.findIndex(x => vetor(x.dependsOn).every(d => feitos.has(d.activity) || !nomes.has(d.activity))); if (i < 0) i = 0; const [x] = fila.splice(i, 1); feitos.add(x.name); em.push(x); }
+      for (const x of em) {
+        const tp = x.typeProperties || {}, falhou = vetor(x.dependsOn).filter(d => String(d.dependencyConditions) === 'Failed').map(d => d.activity), po = x.policy || {}; let f = FRASE[x.type];
+        if (x.type === 'DatabricksNotebook') { const n = txtDe(tp.notebookPath).split('/').pop(), nb = nbs.get(n); if (n) { usa.add(n); if (!citados.includes(n)) citados.push(n); f = `roda o notebook ${cr(n)}${nb && nb.titulo ? ` (${nb.titulo})` : ''}`; } if (x.linkedServiceName) acesso(x.linkedServiceName.referenceName, 'Conexão do Data Factory com o Databricks'); }
+        const filha = x.type === 'ExecutePipeline' && tp.pipeline && tp.pipeline.referenceName;
+        if (filha) f = `executa a pipeline ${cr(filha)}`;
+        if (x.type === 'Copy') { const de = dss.get((vetor(x.inputs)[0] || {}).referenceName), pa = dss.get((vetor(x.outputs)[0] || {}).referenceName); if (de && pa) { copias.push({ de, pa }); f = `copia os dados do ${de.tec} para o ${pa.tec}`; } }
+        if (f && x.name) passos.push(`${cr(x.name)}: ${falhou.length ? `se ${falhou.map(cr).join(' ou ')} falhar, ` : ''}${x.description ? curto(x.description) : f}`);
+        if (falhou.length && f) controles.push({ etapa: falhou.join(', '), controle: 'Sucesso da atividade', falha: `Aciona ${cr(x.name)}` });
+        if (x.type === 'Fail') controles.push({ etapa: x.name, controle: 'Resultado final da execução', falha: 'A pipeline termina com erro' });
+        if (po.retry > 0) { const k = `${po.retry} nova${po.retry > 1 ? 's' : ''} tentativa${po.retry > 1 ? 's' : ''}${po.retryIntervalInSeconds ? `, após ${po.retryIntervalInSeconds % 60 ? po.retryIntervalInSeconds + ' s' : po.retryIntervalInSeconds / 60 + ' min'}` : ''}`; tentativas.set(k, unico([...(tentativas.get(k) || []), x.name])); }
+        for (const k of ['activities', 'ifTrueActivities', 'ifFalseActivities', 'defaultActivities']) anda(vetor(tp[k])); vetor(tp.cases).forEach(c => anda(vetor(c.activities)));
+        if (filha) entra(filha);
+      }
+    };
+    const entra = n => { const p = pls.get(n); if (!p || visto.has(n)) return; visto.add(n); ordem.push(p); anda(p.at); };
+    const filhas = new Set([...pls.values()].flatMap(p => [...JSON.stringify(p.at).matchAll(/"referenceName":"([^"]+)","type":"PipelineReference"/g)].map(m => m[1]))), livres = [...pls.values()].filter(p => !filhas.has(p.nome)), raizes = livres.length ? livres : [...pls.values()], raiz = raizes.find(p => /^main/i.test(p.nome)) || raizes[0];
+    if (raiz) entra(raiz.nome);
+    const cads = pls.size ? citados.map(n => nbs.get(n)).filter(Boolean) : dags.length ? [] : [...nbs.values()].slice(0, 8), codigos = [...cads, ...dags.map(d => ({ nome: nomeDe(d.o).replace(/\.\w+$/, ''), t: d.t, o: d.o }))], tec = [], ditas = new Set(), avisos = [], params = [];
+    for (const p of ordem) tec.push({ camada: 'Orquestração', tecnologia: 'Azure Data Factory', componente: p.nome, funcao: p.sobre || 'Orquestra a carga' });
+    for (const d of dags.slice(0, 10)) { const id = (d.t.match(/dag_id\s*=\s*["']([^"']+)["']/) || d.t.match(/\bDAG\(\s*["']([^"']+)["']/) || [])[1], ds = (d.t.match(/\bdescription\s*=\s*["']([^"'\n]{15,300})["']/) || [])[1]; if (id) tec.push({ camada: 'Orquestração', tecnologia: 'Apache Airflow', componente: id, funcao: ds || 'Agenda e executa a carga' }); }
+    for (const n of cads) tec.push({ camada: 'Processamento', tecnologia: 'Azure Databricks', componente: n.nome, funcao: [n.titulo, n.sobre].filter(Boolean).join('. ') || 'Processa os dados' });
+    const lugares = new Map(); for (const c of copias) { lugares.set(c.de.nome, [c.de, 'Origem dos arquivos']); if (!lugares.has(c.pa.nome)) lugares.set(c.pa.nome, [c.pa, 'Recebe a cópia dos arquivos']); }
+    for (const [d, f] of lugares.values()) { tec.push({ camada: 'Armazenamento', tecnologia: d.tec, componente: d.comp, funcao: f }); acesso(d.ls, `Conexão do Data Factory com o ${d.tec}`); }
+    for (const [re, tecnologia, camada2, funcao] of [[/\bteradatasql\b|TeradataOperator|TeradataHook/, 'Teradata', 'Banco de dados', 'Lido ou gravado pela carga'], [/google\.cloud import[^\n]*\bpubsub|PubSub\w*(?:Operator|Sensor)/, 'Google Pub/Sub', 'Mensageria', 'Troca de eventos'], [/google\.cloud import[^\n]*\bbigquery|BigQuery\w*(?:Operator|Hook|Sensor)/, 'BigQuery', 'Armazenamento', 'Consulta e grava tabelas'], [/\bsmtplib\b/, 'SMTP', 'Aviso', 'Envia o e-mail da execução']]) { const c = codigos.filter(x => re.test(x.t)); if (c.length) tec.push({ camada: camada2, tecnologia, componente: unico(c.map(x => x.nome)).slice(0, 3).join(', '), funcao }); }
+    for (const c of codigos) {
+      const msgs = [];
+      for (const m of c.t.matchAll(/^[ \t]*(?:raise[ \t]+[\w.]+\([ \t]*|assert[ \t][^\n]{1,200}?,[ \t]*)[fr]?(["'])([^\n]{8,200}?)\1/gm)) { const x = curto((m[2].indexOf('{') > 11 ? m[2].slice(0, m[2].indexOf('{')) : m[2].replace(/\{[^{}]*\}/g, '…')).replace(/\s+/g, ' ').replace(/(?:[\s:(>,;…]|\s(?:e|em|de|entre \d+ e))+$/, ''), 140); if (x.length > 7 && !ditas.has(x)) { ditas.add(x); msgs.push(x); } }
+      if (msgs.length) controles.push({ etapa: c.nome, controle: 'Para se: ' + msgs.slice(0, 6).join('; '), falha: 'A execução termina com erro' });
+      for (const m of c.t.matchAll(/secrets\.get\(\s*(?:scope\s*=\s*)?["']([^"'\n]+)["']\s*,\s*(?:key\s*=\s*)?["']([^"'\n]+)["']/g)) acesso(`${m[1]} / ${m[2]}`, `Leitura do segredo pelo notebook ${cr(c.nome)}`);
+      for (const m of c.t.matchAll(/\b\w*conn_id\s*=\s*["']([\w.-]+)["']/g)) acesso(m[1], 'Conexão cadastrada no Airflow');
+      for (const m of c.t.matchAll(/\bVariable\.get\(\s*["']([\w.-]+)["']/g)) acesso(m[1], 'Variável cadastrada no Airflow');
+      if (/\bsmtplib\b/.test(c.t)) avisos.push(`E-mail enviado por ${cr(c.nome)}`); if (/email_on_failure["']?\s*[:=]\s*True/.test(c.t)) avisos.push('E-mail automático do Airflow');
+      const rt = c.t.match(/["']?\bretries["']?\s*[:=]\s*(\d+)/), at = c.t.match(/retry_delay["']?\s*[:=]\s*(?:\w+\.)?timedelta\(\s*(minutes|seconds|hours)\s*=\s*(\d+)/); if (rt && +rt[1]) { const k = `${rt[1]}${at ? `, com intervalo de ${at[2]} ${{ minutes: 'min', seconds: 's', hours: 'h' }[at[1]]}` : ''}`; tentativas.set(k, dags.length > 1 ? unico([...(tentativas.get(k) || []), c.nome]) : []); }
+      if (!pls.size) for (const m of c.t.matchAll(/widgets\.(?:text|dropdown)\(\s*["'](\w+)["']\s*,\s*["']([^"'\n]*)["']/g)) params.push({ parametro: m[1], padrao: m[2], onde: c.nome });
+    }
+    if (raiz) for (const [k, x] of Object.entries(raiz.par)) params.push({ parametro: k, padrao: x && x.defaultValue != null && typeof x.defaultValue !== 'object' ? String(x.defaultValue) : '', onde: raiz.nome });
+    const o1 = (raiz || codigos[0] || {}).o, oc = (codigos[0] || {}).o || o1;
+    if (raiz) por('etapas', passos.slice(0, 25).join('\n'), o1);
+    por('tecnologias', tec.slice(0, 20), o1); por('controles', controles.slice(0, 20), oc);
+    por('seguranca', [...acessos].slice(0, 25).map(([recurso, requisito]) => ({ recurso, requisito })), oc);
+    por('retentativas', [...tentativas].map(([k, l]) => k + (l.length ? ` (${l.join(', ')})` : '')).join('; '), o1); por('aviso', unico(avisos).join('; '), oc);
+    por('parametros', params.slice(0, 30).map(x => /senha|passw|secret|token|key/i.test(x.parametro) ? { ...x, padrao: '' } : x), o1);
+    por('ativos', [...ordem.slice(1).map(p => ({ ativo: 'Pipeline chamada', local: p.nome })), ...cads.map(n => ({ ativo: 'Notebook', local: n.o })), ...[...lugares.values()].map(([d]) => ({ ativo: 'Dataset do Data Factory', local: d.nome }))].slice(0, 25), oc);
+    return { r, copias };
+  }
+
   /* arquivos: [{ caminho (relativo à pasta, com /), texto }]. Devolve { pasta, lidos, produto, tipo, sugestoes: [{ campo, valor, origem, conferir }] } */
   function ler(pasta, arquivos) {
     const ord = arquivos.filter(a => interessa(a.caminho)).sort((a, b) => a.caminho.split('/').length - b.caminho.split('/').length || a.caminho.localeCompare(b.caminho));
     const atual = extrair(ord.filter(a => !SECUNDARIA.test(a.caminho))), velho = extrair(ord.filter(a => SECUNDARIA.test(a.caminho)));
     // O que não apareceu nos arquivos atuais vem da cópia antiga, sempre marcado para conferir.
     const r = { ...atual }; for (const k in velho) if (k[0] !== '_' && !r[k]) r[k] = { ...velho[k], conferir: true };
-    if (!r.agendamento || atual._adf) { const alvo = (atual._adf || velho._adf || {}).valor, g = [...atual._gatilhos, ...velho._gatilhos].filter(x => x.txt && x.alvos.includes(alvo)), q = unico(g.map(x => x.txt)); if (q.length) r.agendamento = { campo: 'agendamento', valor: q.join('; '), origem: g[0].o, conferir: q.length > 1 || !atual._gatilhos.length }; }
+    if (!r.agendamento || atual._adf) { const alvo = (atual._adf || velho._adf || {}).valor, g = [...atual._gatilhos, ...velho._gatilhos].filter(x => x.txt && x.alvos.includes(alvo)), q = unico(g.map(x => x.txt)); if (q.length) r.agendamento = { campo: 'agendamento', valor: q.join('; '), origem: g[0].o, conferir: q.length > 1 || !atual._gatilhos.length };
+      if (q.length > 1) r.linha_tempo = { campo: 'linha_tempo', valor: [...new Map(g.map(x => [x.txt + x.par, { horario: x.txt.replace(' (Brasília)', ''), evento: `Inicia ${cr(alvo)}${x.par ? `, com ${x.par}` : ''}` }])).values()], origem: g[0].o, conferir: true }; }
+    let det = detalhar(ord.filter(a => !SECUNDARIA.test(a.caminho))); const antigo = detalhar(ord.filter(a => SECUNDARIA.test(a.caminho))); if (!Object.keys(det.r).length) det = antigo;
+    for (const k in det.r) if (k === 'etapas' || !r[k]) r[k] = det.r[k];
+    // Origem que faltou: Silver vem da Bronze de mesmo nome; Bronze vem de onde a cópia deixou os arquivos.
+    if (r.fluxo) { const fl = r.fluxo.valor.map(x => ({ ...x })), fim = n => n.split('.').pop(), cp = det.copias[0], lugar = d => `${d.tec} (${d.comp})`;
+      for (const x of fl) if (!x.origem) { const b = x.camada === 'Silver' && fl.find(y => y.camada === 'Bronze' && fim(y.destino) === fim(x.destino)); x.origem = b ? b.destino : x.camada === 'Bronze' && cp ? lugar(cp.pa) : ''; }
+      if (cp && fl.length < 20) fl.unshift({ origem: lugar(cp.de), destino: lugar(cp.pa), camada: 'Raw', modo: '' });
+      r.fluxo = { ...r.fluxo, valor: fl }; }
     const cod = /\b(?!UTF|ISO|SHA|RFC)[A-Z]{2,8}-(?!20\d\d\b)\d{2,6}\b/g, naPasta = (pasta.toUpperCase().match(cod) || [])[0], md = ord.find(a => /\.md$/i.test(a.caminho) && /\bNPF-\d+/.test(a.texto)), hist = naPasta || (md && md.texto.match(/\bNPF-\d+/)[0]);
     if (hist) { const o = naPasta ? 'o nome da pasta' : md.caminho; r.historia = { campo: 'historia', valor: `${P.raiz.site}/browse/${hist}`, origem: o, conferir: !naPasta }; }
     // Nome da pasta manda; depois o da DAG ou pipeline; por último caminhos e tabelas. Telco e Seguros só quando não há produto mais específico.

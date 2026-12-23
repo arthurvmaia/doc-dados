@@ -6,7 +6,7 @@ import { N, secoesDe, type Campo, type Doc, type Leitura, type Linha, type Suges
 import { cn } from "@/lib/utils"
 
 type Props = { d: Doc; l: Leitura; aoFechar: () => void; aoAplicar: (d: Doc, n: number) => void; aoOutra: () => void }
-const CODIGO = new Set(["pipeline", "fluxo", "objetos", "fontes", "dicionario", "consulta", "link_codigo", "etapas"])
+const CODIGO = new Set(["pipeline", "fluxo", "objetos", "fontes", "dicionario", "consulta", "link_codigo"])
 
 /** Campos do template que a leitura consegue preencher, agrupados por etapa. "tem_carga" entra na conta para revelar os campos que dependem dele. */
 export function propostas(d: Doc, l: Leitura) {
@@ -59,7 +59,7 @@ export function Revisao({ d, l, aoFechar, aoAplicar, aoOutra }: Props) {
           ))}
         </div>
         <DialogFooter className="mx-0 mb-0 border-0 bg-transparent p-0">
-          {todos.length ? <><Button variant="outline" onClick={aoFechar}>Cancelar</Button><Button id="aplicar" disabled={!marcados.size} onClick={aplicar}>{marcados.size === 1 ? "Aplicar 1 campo" : `Aplicar ${marcados.size} campos`}</Button></>
+          {todos.length ? <><Button id="marcar-tudo" variant="ghost" className="sm:mr-auto" onClick={() => setMarcados(marcados.size === todos.length ? new Set() : new Set(todos.map((x) => x.c.id)))}>{marcados.size === todos.length ? "Desmarcar tudo" : "Marcar tudo"}</Button><Button variant="outline" onClick={aoFechar}>Cancelar</Button><Button id="aplicar" disabled={!marcados.size} onClick={aplicar}>{marcados.size === 1 ? "Aplicar 1 campo" : `Aplicar ${marcados.size} campos`}</Button></>
             : <><Button variant="outline" onClick={aoFechar}>Fechar</Button><Button onClick={aoOutra}>Escolher outra pasta</Button></>}
         </DialogFooter>
       </DialogContent>

@@ -49,7 +49,7 @@ const DAG = 'from airflow import DAG\nwith DAG(dag_id="dag_teste_pasta", schedul
 
     // lista
     await p.click('#voltar'); await p.waitForSelector('#lista'); a.equal(await p.locator('#lista li').count(), 3); ok('as docs estão na lista'); await p.screenshot({ path: foto('3-lista.png') });
-    const acao = async (i, n) => { await p.locator('#lista li').nth(i).getByRole('button', { name: /^Ações/ }).click(); await p.getByRole('menuitem', { name: n }).click(); };
+    const fechou = () => p.waitForFunction(() => !document.querySelector('[role=menu]')), acao = async (i, n) => { await fechou(); await p.locator('#lista li').nth(i).getByRole('button', { name: /^Ações/ }).click(); await p.getByRole('menuitem', { name: n }).click(); await fechou(); };
     await acao(1, 'Duplicar'); await some('(cópia)'); a.equal(await p.locator('#lista li').count(), 4); await acao(0, 'Apagar'); await p.getByRole('button', { name: 'Cancelar' }).click(); a.equal(await p.locator('#lista li').count(), 4); await acao(0, 'Apagar'); await p.getByRole('alertdialog').getByRole('button', { name: 'Apagar' }).click(); await p.waitForFunction(() => document.querySelectorAll('#lista li').length === 3); ok('duplicar e apagar, com confirmação');
     await p.goto(u + '/#/doc/naoexiste/3'); await p.waitForFunction(() => location.hash === '#/'); ok('endereço de doc que não existe volta para a lista');
 

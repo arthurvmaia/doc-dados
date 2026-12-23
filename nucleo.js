@@ -107,7 +107,7 @@
       if (s.ativos) {
         const ls = [], vi = new Set(), por = (k, x) => { x = String(x || '').trim(); if (x && !vi.has(x)) { vi.add(x); ls.push([String(k || '').trim(), x]); } };
         if (tem('pipeline')) por('DAG, pipeline ou job', v.pipeline); if (tem('link_execucao')) por(ids.get('link_execucao').rotulo, v.link_execucao);
-        if (tem('fluxo')) linhasTabela(ids.get('fluxo'), v.fluxo).forEach(l => por('Tabela de destino', l.destino)); if (tem('objetos')) linhasTabela(ids.get('objetos'), v.objetos).forEach(l => por(l.tipo || 'Tabela ou view', l.objeto));
+        if (tem('fluxo')) linhasTabela(ids.get('fluxo'), v.fluxo).forEach(l => por(l.camada === 'Raw' ? 'Arquivos de entrada' : 'Tabela de destino', l.destino)); if (tem('objetos')) linhasTabela(ids.get('objetos'), v.objetos).forEach(l => por(l.tipo || 'Tabela ou view', l.objeto));
         if (tem('link_codigo')) por('Repositório ou pasta do código', v.link_codigo); if (tem('ativos')) linhasTabela(ids.get('ativos'), v.ativos).forEach(l => por(l.ativo, l.local || '-'));
         if (ls.length) { h(s.titulo); b.push({ t: 'props', cab: ['Ativo', 'Localização'], linhas: ls.map(l => [l[0], l[1], l[1] !== '-']) }); }
         continue;
