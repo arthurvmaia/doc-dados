@@ -7,7 +7,7 @@ const { cliente } = require('../confluence.js'), { criar } = require('../criar-a
   const u = 'http://127.0.0.1:' + s.address().port, br = await chromium.launch({ channel: 'chrome' }), cx = await br.newContext({ viewport: { width: 1440, height: 900 } }), ok = m => console.log('ok  ' + m), A = await cx.newPage(); A.setDefaultTimeout(8000);
   const entra = (p, email) => p.evaluate(async e => (await fetch('/api/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, token: 'tok' }) })).status, email), aprova = () => A.getByText('Revisei e aprovo').click();
   try {
-    await A.goto(u); a.equal(await entra(A, 'eu@x.com'), 200); await A.reload(); a.ok(await A.locator('#time').isVisible()); await A.waitForTimeout(200); await A.screenshot({ path: foto('9-inicio.png') });
+    await A.goto(u); a.equal(await entra(A, 'eu@x.com'), 200); await A.reload(); await A.getByRole('button', { name: 'Ingestão', exact: true }).waitFor(); a.ok(await A.locator('#time').isVisible()); await A.waitForTimeout(200); await A.screenshot({ path: foto('9-inicio.png') });
     await A.getByRole('button', { name: 'Ingestão', exact: true }).click(); await A.fill('#c-assunto', 'Primeiro'); await A.click('#revisar-publicar'); await A.getByText('parece ser o exemplo').waitFor(); await aprova();
     const B = await cx.newPage(); B.setDefaultTimeout(8000); await B.goto(A.url()); await B.waitForSelector('#c-assunto');
     await B.fill('#c-assunto', 'Texto que ninguem aprovou'); await A.getByText('O texto ou a conta mudou').waitFor(); a.ok(await A.locator('#publicar').isDisabled()); a.equal(f.b.pg.length, n0); ok('texto mudou em outra aba: a aprovação cai');

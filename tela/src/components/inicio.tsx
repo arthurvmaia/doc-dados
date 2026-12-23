@@ -1,14 +1,15 @@
-import { EllipsisIcon, PlusIcon } from "lucide-react"
+import { EllipsisIcon, ExternalLinkIcon, PlusIcon } from "lucide-react"
 import { useState } from "react"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { abrirPagina } from "@/components/publicar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import type { Remota } from "@/lib/conta"
 import { quando, type Salva } from "@/lib/guarda"
 import { EXEMPLOS, N } from "@/lib/nucleo"
 import { cn } from "@/lib/utils"
 
-type Props = { salvas: Salva[]; aoNova: () => void; aoEscolher: (id: string) => void; aoAbrir: (id: string) => void; aoDuplicar: (s: Salva) => void; aoApagar: (id: string) => void; aoExemplo: (k: string) => void }
+type Props = { salvas: Salva[]; minhas: Remota[] | null | undefined; aoNova: () => void; aoEscolher: (id: string) => void; aoAbrir: (id: string) => void; aoDuplicar: (s: Salva) => void; aoApagar: (id: string) => void; aoExemplo: (k: string) => void }
 
 const Time = () => <p id="time" className="mb-2 text-sm font-medium text-primary">Ferramenta do time de dados</p>
 
@@ -20,10 +21,31 @@ function Exemplos({ aoExemplo }: { aoExemplo: Props["aoExemplo"] }) {
   )
 }
 
-export function Inicio({ salvas, aoNova, aoEscolher, aoAbrir, aoDuplicar, aoApagar, aoExemplo }: Props) {
+const pagina = (link: string) => link.match(/\/pages\/(\d+)|pageId=(\d+)/)?.slice(1).find(Boolean)
+const COLUNAS = "grid-cols-[1fr_2.75rem] md:grid-cols-[1fr_11rem_9rem_6rem_7rem_2.5rem]"
+
+/* Publicada em outro computador ou navegador: aqui só o link para a página. */
+function NoConfluence({ x }: { x: Remota }) {
+  const p = x.titulo.split(" | "), [tipo, produto, titulo] = p.length > 2 ? [p[0], p[1], p.slice(2).join(" | ")] : ["", "", x.titulo]
+  return (
+    <li data-remota className={cn("group relative grid items-center gap-x-4 py-3 hover:bg-muted/50 md:min-h-14 md:py-0", COLUNAS)}>
+      <a href={x.link} target="_blank" rel="noopener" className="line-clamp-2 font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50 md:line-clamp-1">{titulo}</a>
+      <span className="col-start-1 truncate text-sm text-muted-foreground md:col-start-auto">{produto}<span className="md:hidden"> · {tipo}</span></span>
+      <span className="hidden truncate text-sm text-muted-foreground md:block">{tipo}</span>
+      <span className="col-start-1 text-sm font-medium text-primary md:col-start-auto">Publicada{x.em > 0 && <span className="font-normal text-muted-foreground md:hidden"> · {quando(x.em)}</span>}</span>
+      <span className="hidden text-sm text-muted-foreground tabular-nums md:block">{x.em > 0 && quando(x.em)}</span>
+      <ExternalLinkIcon className="col-start-2 row-span-3 row-start-1 size-4 justify-self-center text-muted-foreground md:col-start-auto md:row-span-1 md:row-start-auto" aria-label="Abre no Confluence" />
+    </li>
+  )
+}
+
+export function Inicio({ salvas, minhas, aoNova, aoEscolher, aoAbrir, aoDuplicar, aoApagar, aoExemplo }: Props) {
   const [apaga, setApaga] = useState<Salva | null>(null)
 
-  if (!salvas.length) return (
+  const aqui = new Set(salvas.map((s) => s.publicada && pagina(s.publicada.link)).filter(Boolean)), remotas = (minhas ?? []).filter((x) => !aqui.has(x.id))
+
+  if (!salvas.length && minhas === undefined) return <main className="flex-1 px-4 py-14 text-center text-sm text-muted-foreground" role="status">Buscando as suas documentações…</main>
+  if (!salvas.length && !remotas.length) return (
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
         <Time />
@@ -48,7 +70,7 @@ export function Inicio({ salvas, aoNova, aoEscolher, aoAbrir, aoDuplicar, aoApag
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><Time /><h1 className="text-2xl font-semibold tracking-tight">Documentações</h1></div>
+          <div><Time /><h1 className="text-2xl font-semibold tracking-tight">Suas documentações</h1></div>
           <Button id="nova" className="h-11 sm:h-9 sm:px-3" onClick={aoNova}><PlusIcon data-icon="inline-start" />Nova documentação</Button>
         </div>
         <div className="mt-6 hidden grid-cols-[1fr_11rem_9rem_6rem_7rem_2.5rem] gap-4 border-b pb-2 text-xs font-medium text-muted-foreground md:grid">
@@ -77,8 +99,9 @@ export function Inicio({ salvas, aoNova, aoEscolher, aoAbrir, aoDuplicar, aoApag
               </li>
             )
           })}
+          {remotas.map((x) => <NoConfluence key={x.id} x={x} />)}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">Ficam salvas só neste navegador. Baixe o .md para guardar uma cópia.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Rascunhos ficam só neste navegador. As publicadas vêm do Confluence.{minhas === undefined && " Buscando as publicadas…"}{minhas === null && " Agora não deu para buscar as que você publicou de outro computador."}</p>
         <Exemplos aoExemplo={aoExemplo} />
       </div>
       <AlertDialog open={!!apaga} onOpenChange={(o) => !o && setApaga(null)}>

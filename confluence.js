@@ -82,7 +82,9 @@ function cliente(env = process.env) {
     const r = await pede(`${base}/wiki/rest/api/content/${pagina}/child/attachment`, { method: 'POST', headers: { Authorization: aut, Accept: 'application/json', 'X-Atlassian-Token': 'nocheck' }, body: corpo });
     if (!r.ok) throw new Aviso('O Confluence não aceitou o anexo.', { status: r.status });
   };
-  return { api, anexar, espacoId, achar, eu, email, paginaDoProduto, situacao, permissao, conferir, arvore, link, site };
+  // O que esta pessoa já publicou pela ferramenta, de qualquer computador. A etiqueta doc-dados marca as nossas.
+  const minhas = async () => (await api('GET', `/rest/api/content/search?limit=50&expand=history&cql=${encodeURIComponent(`type = page and space = "${R.espaco}" and label = "doc-dados" and creator = currentUser() order by created desc`)}`)).results?.map(p => ({ id: String(p.id), titulo: String(p.title || ''), link: link(p), em: Date.parse(p.history && p.history.createdDate) || 0 })) || [];
+  return { api, minhas, anexar, espacoId, achar, eu, email, paginaDoProduto, situacao, permissao, conferir, arvore, link, site };
 }
 
 /* Publica a página no nome de quem entrou, depois que a pessoa revisou e aprovou na tela. Nunca sobrescreve página existente.

@@ -18,7 +18,7 @@ As documentações em andamento ficam salvas só no navegador de quem usa.
 Destino: pasta [ST Fintech ART TECH](https://telefonica-vivo-br.atlassian.net/wiki/spaces/SF/folder/991626543/ST+Fintech+ART+TECH), espaço `SF`. Sua conta precisa ter permissão de criar páginas nesse espaço.
 
 1. Crie um token em https://id.atlassian.com/manage-profile/security/api-tokens. O mais simples é **Create API token**. Se a empresa exigir token com escopos, use os da tabela no fim.
-2. Na tela, clique em **Entrar** e use o e-mail da sua conta Atlassian (a do Jira) e o token.
+2. A primeira tela pede a conta: use o e-mail da Atlassian (o do Jira) e o token. Depois aparecem as suas documentações: os rascunhos deste navegador e as que você já publicou no Confluence.
 3. Preencha e clique em **Revisar e publicar**. Leia a página inteira, marque **Revisei e aprovo** e clique em **Publicar**. Ela sai no seu nome e **todo mundo com acesso ao espaço vê na hora.**
 
 Depois de publicada, as mudanças são feitas na página do Confluence. A ferramenta não altera nem apaga página existente.
@@ -79,4 +79,6 @@ Só se a empresa não permitir o token comum. A ferramenta reconhece o tipo sozi
 | `read:page:confluence` | ver se a página já existe |
 | `write:folder:confluence`, `write:page:confluence` | criar a árvore e as páginas |
 | `write:confluence-content` | pôr as etiquetas; sem ele a página sai sem etiqueta |
+| `write:confluence-file` | anexar o fluxograma; sem ele a página sai sem a imagem |
+| `search:confluence` | listar o que você já publicou de outro computador |
 | `read:confluence-user` | mostrar o seu nome e reconhecer as suas páginas; sem ele aparece o e-mail |

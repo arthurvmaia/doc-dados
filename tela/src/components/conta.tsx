@@ -24,7 +24,7 @@ export function BotaoConta({ conta, aoEntrar, aoSair }: { conta: Conta | null; a
   )
 }
 
-export function Entrar({ aberto, conta, aoFechar, aoEntrar }: { aberto: boolean; conta: Conta | null; aoFechar: () => void; aoEntrar: (c: Conta) => void }) {
+function Formulario({ conta, aoEntrar }: { conta: Conta | null; aoEntrar: (c: Conta) => void }) {
   const [email, setEmail] = useState(""), [token, setToken] = useState(""), [lembrar, setLembrar] = useState(false), [erro, setErro] = useState<string | null>(null), [indo, setIndo] = useState(false)
   const enviar = async () => {
     if (indo) return
@@ -37,17 +37,39 @@ export function Entrar({ aberto, conta, aoFechar, aoEntrar }: { aberto: boolean;
     setIndo(false)
   }
   return (
-    <Dialog open={aberto} onOpenChange={(a) => { if (!a && !indo) { setToken(""); setErro(null); aoFechar() } }}>
+    <form className="grid gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void enviar() }}>
+      <div className="grid gap-1.5"><label htmlFor="login-email" className="text-sm font-medium">E-mail</label><Input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      <div className="grid gap-1.5"><label htmlFor="login-token" className="text-sm font-medium">Token de acesso</label><Input id="login-token" type="password" autoComplete="new-password" value={token} onChange={(e) => setToken(e.target.value)} />
+        <p className="text-sm text-muted-foreground">Não é a sua senha. <a className="font-medium text-primary underline underline-offset-4" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Criar um token na Atlassian</a></p></div>
+      {conta?.podeLembrar && <label className="flex items-start gap-2.5 text-sm"><Checkbox id="login-lembrar" className="mt-0.5" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} /><span>Lembrar neste computador<span className="block text-muted-foreground">Fica cifrado pelo Windows, só para o seu usuário.</span></span></label>}
+      {(erro ?? conta?.erro) && <p role="alert" className="text-sm text-destructive">{erro ?? conta?.erro}</p>}
+      <Button type="submit" className="h-10" disabled={indo}>{indo ? "Entrando…" : "Entrar"}</Button>
+    </form>
+  )
+}
+
+/* Primeira tela: sem a conta não se vê documentação nenhuma. */
+export function Entrada({ conta, aoEntrar }: { conta: Conta; aoEntrar: (c: Conta) => void }) {
+  return (
+    <main id="entrada" className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
+      <img src="marca/compass-uol.png" alt="Compass UOL" className="h-7 w-auto" />
+      <div className="mt-8 w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+        <p id="time" className="text-sm font-medium text-primary">Documentação do Time de Dados</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Entre com a sua conta Atlassian</h1>
+        <p className="mt-2 mb-6 text-sm text-muted-foreground">É a mesma do Jira e do Confluence. Você vê as suas documentações e publica no seu nome.</p>
+        <Formulario conta={conta} aoEntrar={aoEntrar} />
+      </div>
+    </main>
+  )
+}
+
+/* O acesso venceu com uma documentação aberta: entra de novo sem sair dela. */
+export function Entrar({ aberto, conta, aoFechar, aoEntrar }: { aberto: boolean; conta: Conta | null; aoFechar: () => void; aoEntrar: (c: Conta) => void }) {
+  return (
+    <Dialog open={aberto} onOpenChange={(a) => { if (!a) aoFechar() }}>
       <DialogContent id="login" className="gap-5 sm:max-w-md">
         <DialogHeader><DialogTitle>Entre com a sua conta Atlassian</DialogTitle><DialogDescription>É a mesma do Jira e do Confluence. A documentação sai publicada no seu nome.</DialogDescription></DialogHeader>
-        <form className="grid gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void enviar() }}>
-          <div className="grid gap-1.5"><label htmlFor="login-email" className="text-sm font-medium">E-mail</label><Input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div className="grid gap-1.5"><label htmlFor="login-token" className="text-sm font-medium">Token de acesso</label><Input id="login-token" type="password" autoComplete="new-password" value={token} onChange={(e) => setToken(e.target.value)} />
-            <p className="text-sm text-muted-foreground">Não é a sua senha. <a className="font-medium text-primary underline underline-offset-4" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Criar um token na Atlassian</a></p></div>
-          {conta?.podeLembrar && <label className="flex items-start gap-2.5 text-sm"><Checkbox id="login-lembrar" className="mt-0.5" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} /><span>Lembrar neste computador<span className="block text-muted-foreground">Fica cifrado pelo Windows, só para o seu usuário.</span></span></label>}
-          {(erro ?? conta?.erro) && <p role="alert" className="text-sm text-destructive">{erro ?? conta?.erro}</p>}
-          <Button type="submit" className="h-10" disabled={indo}>{indo ? "Entrando…" : "Entrar"}</Button>
-        </form>
+        <Formulario conta={conta} aoEntrar={aoEntrar} />
       </DialogContent>
     </Dialog>
   )

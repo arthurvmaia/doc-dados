@@ -37,6 +37,8 @@ function criar(opcoes = {}) {
     if (!local.test(q.headers.host || '') || (o && o !== 'http://' + q.headers.host)) return json(403, { erro: 'Só aceita acesso desta máquina.' });
     const u = q.url.split('?')[0];
     if (q.method === 'GET' && u === '/api/estado') return json(200, await estado());
+    // Token sem a permissão de busca não derruba o login: a tela só avisa que não deu para listar.
+    if (q.method === 'GET' && u === '/api/minhas') { if (!sessao) return json(401, { erro: 'Entre com a sua conta.' }); try { return json(200, { docs: await sessao.c.minhas() }); } catch (e) { if (!e.aviso) throw e; return json(502, { erro: e.message }); } }
     if (q.method === 'POST' && ['/api/publicar', '/api/entrar', '/api/sair'].includes(u)) {
       if (!/^application\/json/.test(q.headers['content-type'] || '')) return json(415, { erro: 'Formato inválido.' });
       const partes = []; let n = 0; for await (const p of q) { if ((n += p.length) > 6e6) return json(413, { erro: 'Documento grande demais.' }); partes.push(p); }
